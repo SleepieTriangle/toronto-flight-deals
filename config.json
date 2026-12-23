@@ -86,7 +86,7 @@
     {"code": "BOM", "city": "Mumbai", "country": "India", "region": "as", "lat": 19.08, "lon": 72.88},
     {"code": "DXB", "city": "Dubai", "country": "United Arab Emirates", "region": "as", "lat": 25.2, "lon": 55.27},
     {"code": "CAI", "city": "Cairo", "country": "Egypt", "region": "af", "lat": 30.04, "lon": 31.24},
-    {"code": "CAS", "city": "Casablanca", "country": "Morocco", "region": "af", "lat": 33.57, "lon": -7.59},
+    {"code": "CMN", "city": "Casablanca", "country": "Morocco", "region": "af", "lat": 33.57, "lon": -7.59},
     {"code": "ACC", "city": "Accra", "country": "Ghana", "region": "af", "lat": 5.6, "lon": -0.19},
     {"code": "LOS", "city": "Lagos", "country": "Nigeria", "region": "af", "lat": 6.52, "lon": 3.38},
     {"code": "ADD", "city": "Addis Ababa", "country": "Ethiopia", "region": "af", "lat": 9.03, "lon": 38.74},

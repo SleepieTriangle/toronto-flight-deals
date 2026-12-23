@@ -45,7 +45,7 @@ footer{background:var(--sky)}footer .soft{max-width:75ch}
 <main>
 <section class="band"><h2>Fares under half the average</h2><p class="soft">Round trips in Canadian dollars, biggest discount first.</p>
   <div class="tools" id="regions" role="group" aria-label="Region"></div><ul id="deals"></ul></section>
-<section class="band"><h2>Every route, cheapest against average</h2><p class="soft">Each bar is today's cheapest fare as a share of that route's average. Left of the line is under half.</p>
+<section class="band"><h2>Every route, cheapest against average</h2><p class="soft">Each bar is today's cheapest fare as a share of that route's average. Left of the line is under half. Routes still building an average show their cheapest fare only.</p>
   <div class="tools"><input id="find" type="search" placeholder="Search a city or country" aria-label="Search a city or country"><select id="sort" aria-label="Sort routes"><option value="ratio">Closest to a deal</option><option value="price">Lowest price</option><option value="city">City name</option></select></div>
   <ul id="routes"></ul></section>
 </main>
@@ -65,9 +65,9 @@ function deals(){
 }
 function routes(){
   const q=$('find').value.trim().toLowerCase(),by=$('sort').value;
-  const list=shown().filter(r=>(r.city+' '+r.country).toLowerCase().includes(q)).sort((a,b)=>by==='city'?a.city.localeCompare(b.city):by==='price'?(a.best?.price??1e9)-(b.best?.price??1e9):ratio(a)-ratio(b));
+  const list=shown().filter(r=>(r.city+' '+r.country).toLowerCase().includes(q)).sort((a,b)=>by==='city'?a.city.localeCompare(b.city):by==='price'?(a.best?.price??1e9)-(b.best?.price??1e9):ratio(a)-ratio(b)||(a.best?.price??1e9)-(b.best?.price??1e9));
   const why={none:'No recent fares',error:'Last check failed',learning:'Building average'};
-  $('routes').innerHTML=list.map(r=>{const k=ratio(r);return `<li class="${r.dealCount?'hot':''}"><span>${esc(r.city)}</span><div class="track"><i style="width:${k<9?Math.min(100,k/1.5*100):0}%"></i></div><span>${k<9?`<strong>${money(r.best.price)}</strong> of ${money(r.avg)}`:esc(why[r.status]||'')}</span></li>`}).join('')||'<li>No matching routes.</li>';
+  $('routes').innerHTML=list.map(r=>{const k=ratio(r);return `<li class="${r.dealCount?'hot':''}"><span>${esc(r.city)}</span><div class="track"><i style="width:${k<9?Math.min(100,k/1.5*100):0}%"></i></div><span>${k<9?`<strong>${money(r.best.price)}</strong> of ${money(r.avg)}`:r.best?`<strong>${money(r.best.price)}</strong> <small>Building average</small>`:esc(why[r.status]||'')}</span></li>`}).join('')||'<li>No matching routes.</li>';
 }
 function map(){
   const s=$('map'),w=s.clientWidth;if(!w)return;

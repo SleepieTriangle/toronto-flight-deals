@@ -2,7 +2,7 @@
 export function sampleApi({ deals = {}, seed = 7 } = {}) {
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const base = { NYC: 290, CHI: 310, YHZ: 330, YYT: 420, YYC: 390, YVR: 450, HNL: 1050, REK: 780, CAS: 1050, SYD: 2150, AKL: 2200 };
+  const base = { NYC: 290, CHI: 310, YHZ: 330, YYT: 420, YYC: 390, YVR: 450, HNL: 1050, REK: 780, CMN: 1050, SYD: 2150, AKL: 2200 };
   return async url => {
     const q = url.searchParams, code = q.get('destination'), month = q.get('departure_at'), min = +q.get('min_trip_duration');
     const usual = base[code] ?? ({ 3: 520, 7: 940, 10: 1520 })[min];
