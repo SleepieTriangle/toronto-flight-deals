@@ -1,0 +1,103 @@
+{
+  "origin": "YTO",
+  "currency": "cad",
+  "market": "ca",
+  "dealBelow": 0.5,
+  "maxDays": 60,
+  "monthsAhead": 7,
+  "historyDays": 90,
+  "minSamples": 30,
+  "realertDays": 7,
+  "realertDrop": 0.1,
+  "regions": {
+    "na": {
+      "name": "North America",
+      "minDays": 3
+    },
+    "eu": {
+      "name": "Europe",
+      "minDays": 7
+    },
+    "as": {
+      "name": "Asia",
+      "minDays": 10
+    },
+    "af": {
+      "name": "Africa",
+      "minDays": 10
+    },
+    "sa": {
+      "name": "South America",
+      "minDays": 10
+    },
+    "oc": {
+      "name": "Oceania",
+      "minDays": 10
+    }
+  },
+  "destinations": [
+    {"code": "NYC", "city": "New York", "country": "United States", "region": "na", "lat": 40.71, "lon": -74.01},
+    {"code": "CHI", "city": "Chicago", "country": "United States", "region": "na", "lat": 41.88, "lon": -87.63},
+    {"code": "MIA", "city": "Miami", "country": "United States", "region": "na", "lat": 25.76, "lon": -80.19},
+    {"code": "ORL", "city": "Orlando", "country": "United States", "region": "na", "lat": 28.54, "lon": -81.38},
+    {"code": "LAS", "city": "Las Vegas", "country": "United States", "region": "na", "lat": 36.17, "lon": -115.14},
+    {"code": "LAX", "city": "Los Angeles", "country": "United States", "region": "na", "lat": 34.05, "lon": -118.24},
+    {"code": "SFO", "city": "San Francisco", "country": "United States", "region": "na", "lat": 37.77, "lon": -122.42},
+    {"code": "HNL", "city": "Honolulu", "country": "United States", "region": "na", "lat": 21.31, "lon": -157.86},
+    {"code": "YVR", "city": "Vancouver", "country": "Canada", "region": "na", "lat": 49.28, "lon": -123.12},
+    {"code": "YYC", "city": "Calgary", "country": "Canada", "region": "na", "lat": 51.05, "lon": -114.07},
+    {"code": "YHZ", "city": "Halifax", "country": "Canada", "region": "na", "lat": 44.65, "lon": -63.58},
+    {"code": "YYT", "city": "St. John's", "country": "Canada", "region": "na", "lat": 47.56, "lon": -52.71},
+    {"code": "CUN", "city": "Cancún", "country": "Mexico", "region": "na", "lat": 21.16, "lon": -86.85},
+    {"code": "MEX", "city": "Mexico City", "country": "Mexico", "region": "na", "lat": 19.43, "lon": -99.13},
+    {"code": "PUJ", "city": "Punta Cana", "country": "Dominican Republic", "region": "na", "lat": 18.58, "lon": -68.4},
+    {"code": "HAV", "city": "Havana", "country": "Cuba", "region": "na", "lat": 23.11, "lon": -82.37},
+    {"code": "MBJ", "city": "Montego Bay", "country": "Jamaica", "region": "na", "lat": 18.47, "lon": -77.92},
+    {"code": "SJO", "city": "San José", "country": "Costa Rica", "region": "na", "lat": 9.93, "lon": -84.09},
+    {"code": "LON", "city": "London", "country": "United Kingdom", "region": "eu", "lat": 51.51, "lon": -0.13},
+    {"code": "PAR", "city": "Paris", "country": "France", "region": "eu", "lat": 48.86, "lon": 2.35},
+    {"code": "AMS", "city": "Amsterdam", "country": "Netherlands", "region": "eu", "lat": 52.37, "lon": 4.9},
+    {"code": "DUB", "city": "Dublin", "country": "Ireland", "region": "eu", "lat": 53.35, "lon": -6.26},
+    {"code": "LIS", "city": "Lisbon", "country": "Portugal", "region": "eu", "lat": 38.72, "lon": -9.14},
+    {"code": "MAD", "city": "Madrid", "country": "Spain", "region": "eu", "lat": 40.42, "lon": -3.7},
+    {"code": "BCN", "city": "Barcelona", "country": "Spain", "region": "eu", "lat": 41.39, "lon": 2.17},
+    {"code": "ROM", "city": "Rome", "country": "Italy", "region": "eu", "lat": 41.9, "lon": 12.5},
+    {"code": "MIL", "city": "Milan", "country": "Italy", "region": "eu", "lat": 45.46, "lon": 9.19},
+    {"code": "ATH", "city": "Athens", "country": "Greece", "region": "eu", "lat": 37.98, "lon": 23.73},
+    {"code": "FRA", "city": "Frankfurt", "country": "Germany", "region": "eu", "lat": 50.11, "lon": 8.68},
+    {"code": "BER", "city": "Berlin", "country": "Germany", "region": "eu", "lat": 52.52, "lon": 13.41},
+    {"code": "CPH", "city": "Copenhagen", "country": "Denmark", "region": "eu", "lat": 55.68, "lon": 12.57},
+    {"code": "REK", "city": "Reykjavik", "country": "Iceland", "region": "eu", "lat": 64.15, "lon": -21.94},
+    {"code": "WAW", "city": "Warsaw", "country": "Poland", "region": "eu", "lat": 52.23, "lon": 21.01},
+    {"code": "PRG", "city": "Prague", "country": "Czechia", "region": "eu", "lat": 50.08, "lon": 14.44},
+    {"code": "IST", "city": "Istanbul", "country": "Türkiye", "region": "eu", "lat": 41.01, "lon": 28.98},
+    {"code": "TYO", "city": "Tokyo", "country": "Japan", "region": "as", "lat": 35.68, "lon": 139.69},
+    {"code": "SEL", "city": "Seoul", "country": "South Korea", "region": "as", "lat": 37.57, "lon": 126.98},
+    {"code": "BJS", "city": "Beijing", "country": "China", "region": "as", "lat": 39.9, "lon": 116.41},
+    {"code": "SHA", "city": "Shanghai", "country": "China", "region": "as", "lat": 31.23, "lon": 121.47},
+    {"code": "HKG", "city": "Hong Kong", "country": "Hong Kong", "region": "as", "lat": 22.32, "lon": 114.17},
+    {"code": "TPE", "city": "Taipei", "country": "Taiwan", "region": "as", "lat": 25.03, "lon": 121.57},
+    {"code": "BKK", "city": "Bangkok", "country": "Thailand", "region": "as", "lat": 13.76, "lon": 100.5},
+    {"code": "SGN", "city": "Ho Chi Minh City", "country": "Vietnam", "region": "as", "lat": 10.82, "lon": 106.63},
+    {"code": "SIN", "city": "Singapore", "country": "Singapore", "region": "as", "lat": 1.35, "lon": 103.82},
+    {"code": "MNL", "city": "Manila", "country": "Philippines", "region": "as", "lat": 14.6, "lon": 120.98},
+    {"code": "DPS", "city": "Bali", "country": "Indonesia", "region": "as", "lat": -8.65, "lon": 115.22},
+    {"code": "DEL", "city": "Delhi", "country": "India", "region": "as", "lat": 28.61, "lon": 77.21},
+    {"code": "BOM", "city": "Mumbai", "country": "India", "region": "as", "lat": 19.08, "lon": 72.88},
+    {"code": "DXB", "city": "Dubai", "country": "United Arab Emirates", "region": "as", "lat": 25.2, "lon": 55.27},
+    {"code": "CAI", "city": "Cairo", "country": "Egypt", "region": "af", "lat": 30.04, "lon": 31.24},
+    {"code": "CAS", "city": "Casablanca", "country": "Morocco", "region": "af", "lat": 33.57, "lon": -7.59},
+    {"code": "ACC", "city": "Accra", "country": "Ghana", "region": "af", "lat": 5.6, "lon": -0.19},
+    {"code": "LOS", "city": "Lagos", "country": "Nigeria", "region": "af", "lat": 6.52, "lon": 3.38},
+    {"code": "ADD", "city": "Addis Ababa", "country": "Ethiopia", "region": "af", "lat": 9.03, "lon": 38.74},
+    {"code": "NBO", "city": "Nairobi", "country": "Kenya", "region": "af", "lat": -1.29, "lon": 36.82},
+    {"code": "JNB", "city": "Johannesburg", "country": "South Africa", "region": "af", "lat": -26.2, "lon": 28.05},
+    {"code": "CPT", "city": "Cape Town", "country": "South Africa", "region": "af", "lat": -33.92, "lon": 18.42},
+    {"code": "BOG", "city": "Bogotá", "country": "Colombia", "region": "sa", "lat": 4.71, "lon": -74.07},
+    {"code": "LIM", "city": "Lima", "country": "Peru", "region": "sa", "lat": -12.05, "lon": -77.04},
+    {"code": "SAO", "city": "São Paulo", "country": "Brazil", "region": "sa", "lat": -23.55, "lon": -46.63},
+    {"code": "BUE", "city": "Buenos Aires", "country": "Argentina", "region": "sa", "lat": -34.6, "lon": -58.38},
+    {"code": "SYD", "city": "Sydney", "country": "Australia", "region": "oc", "lat": -33.87, "lon": 151.21},
+    {"code": "AKL", "city": "Auckland", "country": "New Zealand", "region": "oc", "lat": -36.85, "lon": 174.76}
+  ]
+}

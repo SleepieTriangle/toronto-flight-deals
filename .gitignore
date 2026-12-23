@@ -1,0 +1,5 @@
+node_modules/
+preview/
+alert.json
+alert.md
+.env

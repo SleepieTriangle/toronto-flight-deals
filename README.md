@@ -1,1 +1,24 @@
-# toronto-flight-deals
+# Half-price from Toronto
+
+A website that checks round-trip fares from Toronto every six hours and flags any that cost less than half the route's average. GitHub runs the scans, hosts the site and sends the alerts, all on its free tier.
+
+## Set up
+
+1. Put these files on the `main` branch of a **public** GitHub repository. Free GitHub Pages needs it to be public.
+2. Join [Travelpayouts](https://www.travelpayouts.com/), connect the Aviasales program and copy your API token. In the repository, open **Settings > Secrets and variables > Actions** and add it as `TRAVELPAYOUTS_TOKEN`.
+3. In **Settings > Pages**, set **Source** to **GitHub Actions**.
+4. In **Actions**, open **Scan fares and publish** and choose **Run workflow**. The site's address appears on the finished run.
+
+## Alerts
+
+Each new deal opens a GitHub issue that mentions you, and GitHub emails you about it according to your notification settings. A route alerts again after 7 days, or sooner if its fare drops another 10%.
+
+## Rules
+
+Everything is in `config.json`: minimum days per region, `dealBelow` (0.5 is half), destinations, and how far ahead to look. `maxDays` (60) is the longest trip considered.
+
+The average is taken over the cheapest qualifying fare for each departure day, recorded over 90 days. That runs lower than an average of every ticket sold, so the half-price test is on the strict side.
+
+## Run it locally
+
+`npm test` runs the tests. `npm run preview` writes a version with invented prices to `preview/`; serve that folder to view it. `TRAVELPAYOUTS_TOKEN=... npm run scan` does a real scan.

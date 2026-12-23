@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half-price from Toronto</title>
+<meta name="claude:search" content="A flight deal tracker for round trips from Toronto. It charts destinations by true direction and distance, lists fares under half of each route's average, and compares the cheapest fare on every route. Filter by region, sort and search. Sky blue with airport-sign lettering and red for deals. Also called a cheap flight finder or fare alert board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#8fd3f2,#12384c);--ring:light-dark(#5db4da,#285a73);--bg:light-dark(#fff,#0b1d28);--ink:light-dark(#0d2433,#eaf5fa);--soft:light-dark(#46606f,#a5bfcc);--line:light-dark(#d3e0e7,#24404f);--bar:light-dark(#7fb9d3,#3c7793);--red:light-dark(#c8161d,#ff7469)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+header{background:var(--sky)}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px;align-items:center}
+h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;font-weight:800;margin:0 0 16px;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.1;font-weight:800;margin:0 0 8px}
+p{margin:0 0 12px;max-width:62ch}.soft,small{color:var(--soft)}header .soft{color:inherit}small{font-size:14px}
+#sample{font-weight:600;border:2px solid;padding:8px 12px;display:inline-block}
+svg{display:block;width:100%;overflow:visible}svg text{font:600 13px Overpass,Arial,sans-serif;fill:var(--ink)}
+svg .r{fill:none;stroke:var(--ring);stroke-width:1.5}svg .d{font-size:16px;font-weight:800;fill:var(--red);paint-order:stroke;stroke:var(--sky);stroke-width:5px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:18px auto}
+button,input,select{font:600 16px Overpass,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--soft);border-radius:4px;min-height:44px;padding:4px 14px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input{flex:1 1 180px}
+ul{list-style:none;padding:0;margin-block:0}
+#deals li{border-top:2px solid var(--ink);padding:18px 0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,4fr);gap:8px 32px}
+#deals b{font-size:27px;line-height:1.1;font-weight:800;display:block}#deals .p{color:var(--red);font-size:40px}
+a{color:inherit;font-weight:600;text-underline-offset:3px;display:inline-block;padding:9px 16px 9px 0}
+#routes li{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 170px;gap:4px 20px;align-items:center;border-top:1px solid var(--line);padding:9px 0}
+.track{position:relative;height:18px;background:var(--line)}.track i{position:absolute;inset:0 auto 0 0;background:var(--bar)}.hot .track i{background:var(--red)}
+.track::after{content:"";position:absolute;left:33.333%;top:-5px;bottom:-5px;border-left:2px solid var(--ink)}
+#routes span:last-child{text-align:right;font-variant-numeric:tabular-nums}.hot strong{color:var(--red)}
+footer{background:var(--sky)}footer .soft{max-width:75ch}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#deals li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#deals li>:last-child{grid-column:1/-1}#routes li{grid-template-columns:minmax(0,1fr) auto}#routes .track{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header class="band"><div class="top">
+  <div><h1 id="title">Loading fares</h1><p id="lead"></p><p id="sample" hidden>Sample prices, invented to show the layout</p><p class="soft" id="when"></p></div>
+  <svg id="map" role="img" aria-label="Destinations by direction and distance from Toronto"></svg>
+</div></header>
+<main>
+<section class="band"><h2>Fares under half the average</h2><p class="soft">Round trips in Canadian dollars, biggest discount first.</p>
+  <div class="tools" id="regions" role="group" aria-label="Region"></div><ul id="deals"></ul></section>
+<section class="band"><h2>Every route, cheapest against average</h2><p class="soft">Each bar is today's cheapest fare as a share of that route's average. Left of the line is under half.</p>
+  <div class="tools"><input id="find" type="search" placeholder="Search a city or country" aria-label="Search a city or country"><select id="sort" aria-label="Sort routes"><option value="ratio">Closest to a deal</option><option value="price">Lowest price</option><option value="city">City name</option></select></div>
+  <ul id="routes"></ul></section>
+</main>
+<footer class="band"><div><h2>How a fare qualifies</h2><p id="rules"></p><p class="soft" id="method"></p><p class="soft">Fares come from recent Aviasales searches, not a live quote, so a price can be gone when you click. Confirm it before you plan around it.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const money=n=>'$'+Number(n).toLocaleString('en-CA'),day=s=>new Date(s+'T12:00').toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const off=r=>Math.round((1-r.deals[0].price/r.avg)*100),ratio=r=>r.best&&r.avg&&r.status==='ok'?r.best.price/r.avg:9;
+const google=(r,f)=>'https://www.google.com/travel/flights?q='+encodeURIComponent(`Flights from Toronto to ${r.city} on ${f.depart} through ${f.return}`);
+let D={routes:[],regions:{}},region='all';
+const shown=()=>D.routes.filter(r=>region==='all'||r.region===region);
+
+function deals(){
+  const list=shown().filter(r=>r.dealCount).sort((a,b)=>off(b)-off(a));
+  $('deals').innerHTML=list.map(r=>{const f=r.deals[0],more=r.dealCount-1;return `<li><div><b>${esc(r.city)}</b><span class="soft">${esc(r.country)}</span></div><div><b class="p">${money(f.price)}</b>${off(r)}% below the ${money(r.avg)} average</div><div>${day(f.depart)} to ${day(f.return)}<br><span class="soft">${Number(f.days)} days, ${f.stops?`up to ${Number(f.stops)} stop${f.stops>1?'s':''} each way`:'nonstop'}${f.airline?', '+esc(f.airline):''}${more?`. ${more} more date${more>1?'s':''} under half: ${r.deals.slice(1).map(x=>`${day(x.depart).replace(/, \d{4}$/,'')} ${money(x.price)}`).join('; ')}`:''}</span><br>${f.url&&!D.sample?`<a href="${esc(f.url)}" target="_blank" rel="noopener">See this fare</a>`:''}<a href="${esc(google(r,f))}" target="_blank" rel="noopener">Check on Google Flights</a></div></li>`}).join('')||`<li style="display:block">${D.generatedAt?'Nothing is under half price here right now. The closest routes are listed below.':'The first scan has not run yet.'}</li>`;
+}
+function routes(){
+  const q=$('find').value.trim().toLowerCase(),by=$('sort').value;
+  const list=shown().filter(r=>(r.city+' '+r.country).toLowerCase().includes(q)).sort((a,b)=>by==='city'?a.city.localeCompare(b.city):by==='price'?(a.best?.price??1e9)-(b.best?.price??1e9):ratio(a)-ratio(b));
+  const why={none:'No recent fares',error:'Last check failed',learning:'Building average'};
+  $('routes').innerHTML=list.map(r=>{const k=ratio(r);return `<li class="${r.dealCount?'hot':''}"><span>${esc(r.city)}</span><div class="track"><i style="width:${k<9?Math.min(100,k/1.5*100):0}%"></i></div><span>${k<9?`<strong>${money(r.best.price)}</strong> of ${money(r.avg)}`:esc(why[r.status]||'')}</span></li>`}).join('')||'<li>No matching routes.</li>';
+}
+function map(){
+  const s=$('map'),w=s.clientWidth;if(!w)return;
+  const small=w<520,c=w/2,R=c-(small?52:14),rad=Math.PI/180,la=43.65*rad,lo=-79.38*rad;
+  const pt=r=>{const a=r.lat*rad,d=r.lon*rad-lo,k=Math.acos(Math.sin(la)*Math.sin(a)+Math.cos(la)*Math.cos(a)*Math.cos(d)),b=Math.atan2(Math.sin(d)*Math.cos(a),Math.cos(la)*Math.sin(a)-Math.sin(la)*Math.cos(a)*Math.cos(d)),m=Math.sqrt(k*6371/16500)*R;return[c+m*Math.sin(b),c-m*Math.cos(b)]};
+  let o='';for(const k of small?[4000,9000,16000]:[1000,4000,9000,16000]){const q=Math.sqrt(k/16500)*R;o+=`<circle class="r" cx="${c}" cy="${c}" r="${q}"/><text x="${c}" y="${c+q-5}" text-anchor="middle">${k.toLocaleString('en-CA')} km</text>`}
+  const hot=[];for(const r of shown()){const[x,y]=pt(r);if(r.dealCount)hot.push([r,x,y]);else o+=`<circle cx="${x}" cy="${y}" r="4" fill="var(--ink)" opacity=".55"><title>${esc(r.city)}</title></circle>`}
+  for(const[,x,y]of hot)o+=`<path d="M${c} ${c}L${x} ${y}" stroke="var(--red)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="var(--red)"/>`;
+  const used=[];for(const[r,x,y]of hot.sort((a,b)=>a[2]-b[2])){
+    const t=small?r.city:`${r.city} ${money(r.deals[0].price)}`,n=t.length*8.6,e=x>c?x+12+n<w:x-12-n<0,x0=e?x+12:x-12-n;let ty=y+5;
+    while(used.some(u=>Math.abs(u[1]-ty)<19&&x0<u[0]+u[2]&&u[0]<x0+n))ty+=19;
+    used.push([x0,ty,n]);o+=`<text class="d" x="${e?x+12:x-12}" y="${ty}" text-anchor="${e?'start':'end'}">${esc(t)}</text>`}
+  o+=`<circle cx="${c}" cy="${c}" r="8" fill="var(--ink)"/><text x="${c}" y="${c-14}" text-anchor="middle" style="font-weight:800;font-size:15px">Toronto</text>`;
+  s.setAttribute('viewBox',`0 0 ${w} ${w}`);s.style.height=w+'px';s.innerHTML=o;
+}
+function all(){deals();routes();map()}
+function start(){
+  const n=D.routes.filter(r=>r.dealCount).length,best=D.routes.filter(r=>r.dealCount).sort((a,b)=>off(b)-off(a))[0];
+  $('title').textContent=!D.generatedAt?'Waiting for the first fare scan':n?`${n} ${n>1?'places are':'place is'} under half price from Toronto`:'No half-price fares from Toronto right now';
+  if(best)$('lead').textContent=`The steepest cut is ${best.city}, at ${money(best.deals[0].price)} round trip against a usual ${money(best.avg)}.`;
+  $('sample').hidden=!D.sample;
+  if(D.generatedAt){const t=new Date(D.generatedAt),late=Date.now()-t>864e5&&!D.sample;$('when').textContent=`${late?'Out of date. ':''}Last checked ${t.toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}).replace(/\.$/,'')}. ${D.routes.length} routes watched.`;
+    $('rules').textContent='Minimum trip length: '+Object.values(D.regions).map(r=>`${r.name} ${r.minDays} days`).join(', ')+'. The fare must be under '+D.dealBelow*100+'% of the route average.';
+    $('method').textContent=`The average covers the cheapest qualifying fare on each departure day over the next ${D.monthsAhead} months, as recorded across the last ${D.historyDays} days. A route needs ${D.minSamples} recorded fares before anything on it is called a deal.`;}
+  $('regions').innerHTML=[['all',{name:'Everywhere'}],...Object.entries(D.regions||{})].map(([k,r])=>`<button data-k="${esc(k)}" aria-pressed="${k===region}">${esc(r.name)}</button>`).join('');
+  all();
+}
+$('regions').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;region=b.dataset.k;for(const x of $('regions').children)x.setAttribute('aria-pressed',x===b);all()});
+$('find').addEventListener('input',routes);$('sort').addEventListener('change',routes);
+const ro=new ResizeObserver(map);ro.observe($('map').parentElement);
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D={regions:{},...d};start()}).catch(()=>{$('title').textContent='Fares could not be loaded';$('lead').textContent='Refresh the page to try again.'});
+}
+</script>
+</body>
+</html>

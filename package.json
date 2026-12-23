@@ -1,0 +1,11 @@
+{
+  "name": "toronto-flight-deals",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "scan": "node scan.mjs",
+    "test": "node --test",
+    "preview": "node preview.mjs"
+  }
+}
