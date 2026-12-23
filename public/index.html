@@ -36,7 +36,7 @@ a{color:inherit;font-weight:600;text-underline-offset:3px;display:inline-block;p
 summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary u{font-weight:600;text-underline-offset:3px}summary u::after{content:"Show flight details"}[open] summary u::after{content:"Hide flight details"}
 #routes summary .city::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 4px 10px}#routes [open] .city::after{transform:rotate(225deg);margin-bottom:0}#routes summary:hover .city{text-decoration:underline}
 .body{padding:6px 0 14px}article{border-top:1px solid var(--line);padding:14px 0 6px}article p{margin:0 0 10px}article p b{font-size:22px;margin-right:6px}
-.legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px}.leg dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:6px 0}.leg dt{color:var(--soft);font-size:15px}.leg dd{margin:0}.leg dd b{display:block;font-size:22px;line-height:1.25}
+.legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px}.leg dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:6px 0}.warn{color:var(--red)}.leg dt{color:var(--soft);font-size:15px}.leg dd{margin:0}.leg dd b{display:block;font-size:22px;line-height:1.25}
 footer{background:var(--sky)}footer .soft{max-width:75ch}
 @media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#deals summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#deals summary>:last-child{grid-column:1/-1}#routes summary,.row{grid-template-columns:minmax(0,1fr) auto}.legs{grid-template-columns:minmax(0,1fr)!important}#routes .track{grid-column:1/-1;grid-row:2}}
 </style>
@@ -68,8 +68,10 @@ const clock=s=>new Date(s+'Z').toLocaleTimeString('en-CA',{timeZone:'UTC',hour:'
 const span=m=>`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`,stop=n=>n?`${Number(n)} stop${n>1?'s':''}`:'Nonstop';
 const names=f=>f.airlines.map(c=>AIRLINES[c]||c).join(' and ');
 function leg(l,title){
-  const p=l.path,later=l.arr?Math.round((Date.parse(l.arr.slice(0,10))-Date.parse(l.dep.slice(0,10)))/864e5):0,n=p?p.length-2:l.stops;
-  return `<div class="leg"><strong>${title}, ${day(l.dep.slice(0,10))}</strong><dl><div><dt>Departs</dt><dd><b>${clock(l.dep)}</b>${p?place(p[0]):''}</dd></div>${l.arr?`<div><dt>Arrives</dt><dd><b>${clock(l.arr)}</b>${place(p[p.length-1])}${later?`<br>${later>0?later+' day'+(later>1?'s':'')+' later':'the day before'}`:''}</dd></div>`:''}</dl><span>${[l.mins?span(l.mins):'',n==null?'':stop(n)+(p&&n?' in '+p.slice(1,-1).map(place).join(' and '):'')].filter(Boolean).join('. ')}</span></div>`;
+  const p=l.path,later=l.arr?Math.round((Date.parse(l.arr.slice(0,10))-Date.parse(l.dep.slice(0,10)))/864e5):0,mid=[];
+  for(const c of p?p.slice(1,-1):[]){const g=mid[mid.length-1];g&&METROS.some(m=>m.includes(c)&&m.includes(g[g.length-1]))?g.push(c):mid.push([c])}
+  const n=p?mid.length:l.stops,moves=mid.filter(g=>g.length>1);
+  return `<div class="leg"><strong>${title}, ${day(l.dep.slice(0,10))}</strong><dl><div><dt>Departs</dt><dd><b>${clock(l.dep)}</b>${p?place(p[0]):''}</dd></div>${l.arr?`<div><dt>Arrives</dt><dd><b>${clock(l.arr)}</b>${place(p[p.length-1])}${later?`<br>${later>0?later+' day'+(later>1?'s':'')+' later':'the day before'}`:''}</dd></div>`:''}</dl><span>${[l.mins?span(l.mins):'',n==null?'':stop(n)+(p&&n?' in '+mid.map(g=>g.map(place).join(' then ')).join(' and '):'')].filter(Boolean).join('. ')}</span>${moves.length?`<br><strong class="warn">You change airports: ${moves.map(g=>g.map(place).join(' to ')).join('; ')}</strong>`:''}</div>`;
 }
 function flight(r,f){
   return `<article><p><b>${money(f.price)}</b> ${esc(names(f)||'Airline not given')}${f.flight?`, first flight ${esc(f.flight)}`:''}. ${Number(f.days)}-day trip.</p><div class="legs">${leg(f.legs[0],'Outbound')}${leg(f.legs[1],'Return')}</div>${f.url&&!D.sample?`<a href="${esc(f.url)}" target="_blank" rel="noopener">See this fare</a>`:''}<a href="${esc(google(r,f))}" target="_blank" rel="noopener">Check on Google Flights</a></article>`;
