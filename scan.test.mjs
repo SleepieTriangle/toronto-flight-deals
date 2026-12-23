@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { alertText, months, scan, toFare } from './scan.mjs';
+import { alertText, departureWindow, itinerary, months, scan, toFare } from './scan.mjs';
 import { sampleApi } from './sample-api.mjs';
 
 const full = JSON.parse(await readFile('config.json', 'utf8'));
@@ -9,6 +9,7 @@ const pick = (...codes) => ({ ...full, destinations: full.destinations.filter(d 
 const now = new Date('2027-01-10T12:00:00Z');
 const opts = { token: 't', now, wait: async () => {}, log: () => {} };
 const ticket = (days, price = 100) => ({ price, departure_at: '2027-02-01T09:00:00-05:00', return_at: new Date(Date.UTC(2027, 1, 1 + days)).toISOString(), link: '/search/x' });
+const win = departureWindow(now, full);
 const reply = (data, extra) => async () => ({ ok: true, status: 200, json: async () => ({ success: true, data, ...extra }) });
 
 test('minimum stays match the brief', () => {
@@ -16,26 +17,26 @@ test('minimum stays match the brief', () => {
   assert.deepEqual([r.na.minDays, r.eu.minDays, r.as.minDays, r.af.minDays], [3, 7, 10, 10]);
   assert.equal(full.dealBelow, 0.5);
   for (const min of [3, 7, 10]) {
-    assert.equal(toFare(ticket(min - 1), min, '2027-01-10'), null);
-    assert.equal(toFare(ticket(min), min, '2027-01-10').days, min);
+    assert.equal(toFare(ticket(min - 1), min, ...win), null);
+    assert.equal(toFare(ticket(min), min, ...win).days, min);
   }
 });
 test('drops one-way, departed and unpriced fares, and foreign links', () => {
-  assert.equal(toFare({ ...ticket(5), return_at: '' }, 3, '2027-01-10'), null);
-  assert.equal(toFare(ticket(5), 3, '2027-02-01'), null);
-  assert.equal(toFare(ticket(5, 0), 3, '2027-01-10'), null);
-  assert.equal(toFare({ ...ticket(5), link: '//evil.example/x' }, 3, '2027-01-10').url, null);
+  assert.equal(toFare({ ...ticket(5), return_at: '' }, 3, ...win), null);
+  assert.equal(toFare(ticket(5), 3, '2027-02-02', win[1]), null);
+  assert.equal(toFare(ticket(5, 0), 3, ...win), null);
+  assert.equal(toFare({ ...ticket(5), link: '//evil.example/x' }, 3, ...win).url, null);
 });
-test('months roll over the year', () => assert.deepEqual(months(new Date('2026-12-31T23:00:00Z'), 3), ['2026-12', '2027-01', '2027-02']));
+test('months roll over the year', () => assert.deepEqual(months('2026-12-31', '2027-02-01'), ['2026-12', '2027-01', '2027-02']));
 
 test('exactly half is not a deal, just under is', async () => {
   const history = { NYC: [{ d: '2027-01-09', n: 1e6, sum: 200e6 }] };
   const run = price => scan({ ...opts, config: pick('NYC'), history, fetch: reply({ a: ticket(4, price) }) });
   assert.equal((await run(101)).data.routes[0].dealCount, 0);
-  assert.equal((await run(99)).data.routes[0].dealCount, 7);
+  assert.equal((await run(99)).data.routes[0].dealCount, 8);
 });
 test('no deals are called until enough fares are known', async () => {
-  const { data } = await scan({ ...opts, config: { ...pick('NYC'), monthsAhead: 1 }, fetch: reply({ a: ticket(4, 1), b: ticket(4, 900) }) });
+  const { data } = await scan({ ...opts, config: { ...pick('NYC'), maxWeeksAhead: 4 }, fetch: reply({ a: ticket(4, 1), b: ticket(4, 900) }) });
   assert.equal(data.routes[0].status, 'learning');
   assert.equal(data.routes[0].dealCount, 0);
 });
@@ -61,4 +62,20 @@ test('one failing route does not sink the rest', async () => {
   const good = sampleApi();
   const { data } = await scan({ ...opts, config: pick('NYC', 'LON'), fetch: async u => { if (u.searchParams.get('destination') === 'LON') throw new Error('down'); return good(u); } });
   assert.deepEqual(data.routes.map(r => r.status), ['ok', 'error']);
+});
+test('only departures 1 to 30 weeks away count, both ends included', () => {
+  assert.deepEqual(win, ['2027-01-17', '2027-08-08']);
+  const leaves = d => toFare({ price: 100, departure_at: `${d}T09:00:00-05:00`, return_at: '2027-08-30T09:00:00Z', link: '/x' }, 3, ...win);
+  assert.deepEqual(['2027-01-16', '2027-01-17', '2027-08-08', '2027-08-09'].map(d => !!leaves(d)), [false, true, true, false]);
+});
+test('reads both flights from a real booking link', () => {
+  const link = t => `https://www.aviasales.com/search/YTO3101LON11021?t=${t}`;
+  const fare = { departure_at: '2027-01-31T17:40:00-05:00', return_at: '2027-02-11T14:21:00Z', duration_to: 1130, transfers: 1 };
+  const t = 'FI18014244001801510200001130YYZKEFLHR18023469001802369700000680LGWKEFYYZ_d6b8_39035';
+  const { seller, legs } = itinerary(fare, link(t));
+  assert.equal(seller, 'FI');
+  assert.deepEqual(legs[0], { dep: '2027-01-31T19:40', arr: '2027-02-01T19:30', mins: 1130, path: ['YYZ', 'KEF', 'LHR'] });
+  assert.deepEqual(legs[1].path, ['LGW', 'KEF', 'YYZ']);
+  for (const bad of ['', 'FI123', t.replace('001130', '001131')])
+    assert.deepEqual(itinerary(fare, link(bad)).legs[0], { dep: '2027-01-31T17:40', arr: null, mins: 1130, path: null, stops: 1 });
 });

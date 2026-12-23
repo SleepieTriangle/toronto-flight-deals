@@ -15,7 +15,7 @@ Each new deal opens a GitHub issue that mentions you, and GitHub emails you abou
 
 ## Rules
 
-Everything is in `config.json`: minimum days per region, `dealBelow` (0.5 is half), destinations, and how far ahead to look. `maxDays` (60) is the longest trip considered.
+Everything is in `config.json`: minimum days per region, `dealBelow` (0.5 is half), destinations, and how far away a departure can be (`minWeeksAhead` 1 to `maxWeeksAhead` 30). `maxDays` (60) is the longest trip considered.
 
 The average is taken over the cheapest qualifying fare for each departure day, recorded over 90 days. That runs lower than an average of every ticket sold, so the half-price test is on the strict side.
 

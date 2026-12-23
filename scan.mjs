@@ -10,9 +10,39 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const isoDay = d => d.toISOString().slice(0, 10);
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
-export function months(now, count) {
-  return Array.from({ length: count }, (_, i) =>
-    isoDay(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1))).slice(0, 7));
+/** First and last departure dates that count. */
+export const departureWindow = (now, config) =>
+  [config.minWeeksAhead, config.maxWeeksAhead].map(w => isoDay(new Date(+now + w * 7 * DAY)));
+
+/** Every calendar month, as YYYY-MM, that the two dates touch. */
+export function months(from, to) {
+  const list = [], d = new Date(from.slice(0, 7) + '-01');
+  for (; isoDay(d) <= to; d.setUTCMonth(d.getUTCMonth() + 1)) list.push(isoDay(d).slice(0, 7));
+  return list;
+}
+
+const CODE = /^[A-Z0-9]{2}$/;
+const LEG = '(\\d{10})(\\d{10})(\\d{6})((?:[A-Z]{3}){2,})';
+const ITINERARY = new RegExp(`^([A-Z0-9]{2})${LEG}${LEG}(?:_|$)`);
+
+/**
+ * Both flights of a trip. The booking link's "t" value holds, per direction, the
+ * local departure and arrival (as if UTC), the minutes and the airports. That
+ * format is not documented, so it is used only when it agrees with the fare;
+ * otherwise the fare's own, thinner fields are used.
+ */
+export function itinerary(t, url) {
+  const m = url && ITINERARY.exec(new URL(url).searchParams.get('t') ?? '');
+  const local = s => new Date(s * 1000).toISOString().slice(0, 16);
+  if (m) {
+    const legs = [m.slice(2, 6), m.slice(6, 10)].map(([dep, arr, mins, path]) =>
+      ({ dep: local(dep), arr: local(arr), mins: +mins, path: path.match(/.{3}/g), shift: (arr - dep) / 60 - mins }));
+    const agrees = legs.every(l => l.mins > 0 && Math.abs(l.shift) <= 26 * 60 && l.shift % 15 === 0)
+      && legs[0].dep.slice(0, 10) === t.departure_at.slice(0, 10) && legs[1].dep.slice(0, 10) === t.return_at.slice(0, 10);
+    if (agrees) return { seller: m[1], legs: legs.map(({ shift, ...l }) => l) };
+  }
+  const leg = (at, mins, stops) => ({ dep: at.slice(0, 16), arr: null, mins: mins > 0 ? mins : null, path: null, stops: stops ?? null });
+  return { seller: null, legs: [leg(t.departure_at, t.duration_to, t.transfers), leg(t.return_at, t.duration_back, t.return_transfers)] };
 }
 
 function bookingUrl(link) {
@@ -22,17 +52,20 @@ function bookingUrl(link) {
 }
 
 /** One API ticket to our shape, or null if it breaks the trip rules. */
-export function toFare(t, minDays, today) {
+export function toFare(t, minDays, from, to) {
   const depart = t?.departure_at?.slice?.(0, 10), back = t?.return_at?.slice?.(0, 10);
   const day = /^\d{4}-\d\d-\d\d$/;
-  if (!day.test(depart) || !day.test(back) || !(t.price > 0) || depart <= today) return null;
+  if (!day.test(depart) || !day.test(back) || !(t.price > 0) || depart < from || depart > to) return null;
   const days = daysBetween(depart, back);
   if (!(days >= minDays)) return null;
+  const url = bookingUrl(t.link), { seller, legs } = itinerary(t, url);
+  const airline = CODE.test(t.airline) ? t.airline : null;
   return {
     price: Math.round(t.price), depart, return: back, days,
-    airline: /^[A-Z0-9]{2,3}$/.test(t.airline) ? t.airline : null,
+    airlines: [...new Set([airline, seller].filter(Boolean))],
+    flight: airline && /^\d{1,4}$/.test(t.flight_number) ? `${airline} ${t.flight_number}` : null,
     stops: Math.max(t.transfers ?? 0, t.return_transfers ?? 0),
-    url: bookingUrl(t.link),
+    legs, url,
   };
 }
 
@@ -71,6 +104,7 @@ export function average(entries) {
 
 export async function scan({ config, history = {}, alerts = {}, token, now = new Date(), fetch = globalThis.fetch, wait = sleep, log = console.log }) {
   const today = isoDay(now), oldest = isoDay(new Date(now - config.historyDays * DAY));
+  const [from, to] = departureWindow(now, config);
   const routes = [], fresh = [];
   let fareCount = 0, failed = 0;
   history = structuredClone(history); alerts = structuredClone(alerts);
@@ -79,10 +113,10 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
     const minDays = config.regions[dest.region].minDays;
     const fares = [];
     let error = null;
-    for (const month of months(now, config.monthsAhead)) {
+    for (const month of months(from, to)) {
       try {
         const raw = await getMonth({ fetch, token, config, dest, minDays, month, wait });
-        fares.push(...raw.map(t => toFare(t, minDays, today)).filter(Boolean));
+        fares.push(...raw.map(t => toFare(t, minDays, from, to)).filter(Boolean));
       } catch (e) {
         if (e.fatal) throw e;
         error = e.message;
@@ -106,7 +140,7 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
     const route = {
       ...dest, minDays, samples: n, avg: avg && Math.round(avg),
       status: !fares.length ? (error ? 'error' : 'none') : ready ? 'ok' : 'learning',
-      best: fares[0] ?? null, deals: under.slice(0, 5), dealCount: under.length,
+      fares: fares.slice(0, 5), dealCount: under.length,
     };
     routes.push(route);
 
@@ -120,17 +154,17 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
   }
   if (!fareCount) throw new Error('No fares came back for any route, so the site was left as it was');
   const regions = config.regions;
-  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, historyDays: config.historyDays, monthsAhead: config.monthsAhead, regions, routes };
+  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
   log(`${fareCount} fares, ${routes.filter(r => r.dealCount).length} routes with deals, ${fresh.length} new, ${failed} routes with errors`);
   return { data, history, alerts, fresh };
 }
 
 export function alertText(fresh, owner) {
-  const pct = r => Math.round((1 - r.deals[0].price / r.avg) * 100);
+  const pct = r => Math.round((1 - r.fares[0].price / r.avg) * 100);
   const top = [...fresh].sort((a, b) => pct(b) - pct(a));
-  const title = top.slice(0, 3).map(r => `${r.city} $${r.deals[0].price}`).join(', ') + (top.length > 3 ? ` and ${top.length - 3} more` : '');
+  const title = top.slice(0, 3).map(r => `${r.city} $${r.fares[0].price}`).join(', ') + (top.length > 3 ? ` and ${top.length - 3} more` : '');
   const lines = top.map(r => {
-    const f = r.deals[0];
+    const f = r.fares[0];
     return `### ${r.city}: $${f.price} CAD round trip\n${pct(r)}% below the $${r.avg} average. Leaves ${f.depart}, returns ${f.return} (${f.days} days), ${f.stops ? `up to ${f.stops} stop${f.stops > 1 ? 's' : ''} each way` : 'nonstop'}.${f.url ? ` [See this fare](${f.url})` : ''}`;
   });
   return { title: `Flight deal: ${title}`, body: `${lines.join('\n\n')}\n\nFares were seen in the last few days and can sell out. Check the price before planning around it.${owner ? `\n\n@${owner}` : ''}\n` };
