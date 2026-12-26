@@ -19,6 +19,10 @@ Everything is in `config.json`: minimum days per region, `dealBelow` (0.5 is hal
 
 The average is taken over the cheapest qualifying fare for each departure day, recorded over 90 days. That runs lower than an average of every ticket sold, so the half-price test is on the strict side.
 
+## Calendar
+
+**Pick dates** on any route shows prices by departure day, then by return day for the departure you chose. Prices exist only for date pairs people searched recently. The other days link to a live Google Flights search. These files are published with the site but not kept in git.
+
 ## Run it locally
 
 `npm test` runs the tests. `npm run preview` writes a version with invented prices to `preview/`; serve that folder to view it. `TRAVELPAYOUTS_TOKEN=... npm run scan` does a real scan.

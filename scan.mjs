@@ -1,9 +1,9 @@
 // Reads round-trip fares from Toronto, compares each with its route's average,
 // and writes the site's data file, the price history and any new alert.
-import { readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-const API = 'https://api.travelpayouts.com/aviasales/v3/grouped_prices';
+const API = 'https://api.travelpayouts.com/aviasales/v3/';
 const SITE = 'https://www.aviasales.com';
 const DAY = 864e5;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -69,13 +69,9 @@ export function toFare(t, minDays, from, to) {
   };
 }
 
-async function getMonth({ fetch, token, config, dest, minDays, month, wait }) {
-  const url = new URL(API);
-  url.search = new URLSearchParams({
-    origin: config.origin, destination: dest.code, group_by: 'departure_at', departure_at: month,
-    min_trip_duration: minDays, max_trip_duration: config.maxDays,
-    currency: config.currency, market: config.market,
-  });
+async function getTickets(path, params, { fetch, token, config, wait }) {
+  const url = new URL(path, API);
+  url.search = new URLSearchParams({ origin: config.origin, currency: config.currency, market: config.market, ...params });
   for (let attempt = 1; ; attempt++) {
     let res, body;
     try {
@@ -96,6 +92,13 @@ async function getMonth({ fetch, token, config, dest, minDays, month, wait }) {
   }
 }
 
+/** The cheapest fare for each distinct key, cheapest first. */
+export function cheapestBy(fares, key) {
+  const best = new Map();
+  for (const f of fares) if (!(best.get(key(f))?.price <= f.price)) best.set(key(f), f);
+  return [...best.values()].sort((a, b) => a.price - b.price || a.depart.localeCompare(b.depart));
+}
+
 /** Average of every qualifying fare recorded for a route in the history window. */
 export function average(entries) {
   const n = entries.reduce((s, e) => s + e.n, 0);
@@ -105,18 +108,24 @@ export function average(entries) {
 export async function scan({ config, history = {}, alerts = {}, token, now = new Date(), fetch = globalThis.fetch, wait = sleep, log = console.log }) {
   const today = isoDay(now), oldest = isoDay(new Date(now - config.historyDays * DAY));
   const [from, to] = departureWindow(now, config);
+  const api = { fetch, token, config, wait };
+  const calendars = {};
   const routes = [], fresh = [];
   let fareCount = 0, failed = 0;
   history = structuredClone(history); alerts = structuredClone(alerts);
 
   for (const dest of config.destinations) {
     const minDays = config.regions[dest.region].minDays;
-    const fares = [];
+    const found = [];
     let error = null;
     for (const month of months(from, to)) {
       try {
-        const raw = await getMonth({ fetch, token, config, dest, minDays, month, wait });
-        fares.push(...raw.map(t => toFare(t, minDays, from, to)).filter(Boolean));
+        // The first gives the cheapest trip per departure day, the second more return dates.
+        const raw = await Promise.all([
+          getTickets('grouped_prices', { destination: dest.code, group_by: 'departure_at', departure_at: month, min_trip_duration: minDays, max_trip_duration: config.maxDays }, api),
+          getTickets('prices_for_dates', { destination: dest.code, departure_at: month, one_way: false, direct: false, unique: false, sorting: 'price', limit: 1000, page: 1 }, api),
+        ]);
+        found.push(...raw.flat().map(t => toFare(t, minDays, from, to)).filter(f => f && f.days <= config.maxDays));
       } catch (e) {
         if (e.fatal) throw e;
         error = e.message;
@@ -125,8 +134,10 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
       await wait(150);
     }
     if (error) failed++;
+    const fares = cheapestBy(found, f => f.depart);
     fareCount += fares.length;
-    fares.sort((a, b) => a.price - b.price || a.depart.localeCompare(b.depart));
+    // Links here keep only the itinerary, which keeps the files small.
+    calendars[dest.code] = cheapestBy(found, f => f.depart + f.return).map(f => ({ ...f, url: f.url && f.url.split('&')[0] }));
 
     // One entry a day, so that several scans a day don't weigh more than one.
     const past = (history[dest.code] ?? []).filter(e => e.d > oldest);
@@ -154,9 +165,9 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
   }
   if (!fareCount) throw new Error('No fares came back for any route, so the site was left as it was');
   const regions = config.regions;
-  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
-  log(`${fareCount} fares, ${routes.filter(r => r.dealCount).length} routes with deals, ${fresh.length} new, ${failed} routes with errors`);
-  return { data, history, alerts, fresh };
+  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, maxDays: config.maxDays, historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
+  log(`${fareCount} fares, ${Object.values(calendars).flat().length} date pairs, ${routes.filter(r => r.dealCount).length} routes with deals, ${fresh.length} new, ${failed} routes with errors`);
+  return { data, calendars, history, alerts, fresh };
 }
 
 export function alertText(fresh, owner) {
@@ -175,6 +186,11 @@ const readJson = async (p, fallback) => {
   catch (e) { if (fallback && e.code === 'ENOENT') return fallback; throw e; }
 };
 
+export async function writeCalendars(dir, calendars) {
+  await mkdir(dir, { recursive: true });
+  for (const [code, fares] of Object.entries(calendars)) await writeFile(`${dir}/${code}.json`, JSON.stringify(fares));
+}
+
 async function main() {
   const token = process.env.TRAVELPAYOUTS_TOKEN;
   if (!token) throw new Error('TRAVELPAYOUTS_TOKEN is not set. See README.md, step 2.');
@@ -183,6 +199,7 @@ async function main() {
     history: await readJson('state/history.json', {}), alerts: await readJson('state/alerts.json', {}),
   });
   await writeFile('public/data.json', JSON.stringify(out.data));
+  await writeCalendars('public/calendar', out.calendars);
   await writeFile('state/history.json', JSON.stringify(out.history));
   await writeFile('state/alerts.json', JSON.stringify(out.alerts));
   await rm('alert.json', { force: true });

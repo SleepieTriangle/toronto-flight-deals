@@ -33,7 +33,7 @@ test('exactly half is not a deal, just under is', async () => {
   const history = { NYC: [{ d: '2027-01-09', n: 1e6, sum: 200e6 }] };
   const run = price => scan({ ...opts, config: pick('NYC'), history, fetch: reply({ a: ticket(4, price) }) });
   assert.equal((await run(101)).data.routes[0].dealCount, 0);
-  assert.equal((await run(99)).data.routes[0].dealCount, 8);
+  assert.equal((await run(99)).data.routes[0].dealCount, 1);
 });
 test('no deals are called until enough fares are known', async () => {
   const { data } = await scan({ ...opts, config: { ...pick('NYC'), maxWeeksAhead: 4 }, fetch: reply({ a: ticket(4, 1), b: ticket(4, 900) }) });
@@ -41,7 +41,7 @@ test('no deals are called until enough fares are known', async () => {
   assert.equal(data.routes[0].dealCount, 0);
 });
 test('alerts once, then again only for a real further drop or after a week', async () => {
-  const at = async (cut, prev = {}, day = '10') => scan({ ...opts, now: new Date(`2027-01-${day}T12:00:00Z`), config: pick('LIS'), ...prev, fetch: sampleApi({ deals: { LIS: { '2027-03:9': cut } } }) });
+  const at = async (cut, prev = {}, day = '10') => scan({ ...opts, now: new Date(`2027-01-${day}T12:00:00Z`), config: pick('LIS'), ...prev, fetch: sampleApi({ minDays: { LIS: 7 }, deals: { LIS: { '2027-03:9': cut } } }) });
   const one = await at(.4), two = await at(.4, one), three = await at(.3, two), four = await at(.3, three, '17');
   assert.deepEqual([one, two, three, four].map(r => r.fresh.length), [1, 0, 1, 1]);
   assert.match(alertText(one.fresh, 'me').title, /^Flight deal: Lisbon \$376$/);
@@ -78,4 +78,13 @@ test('reads both flights from a real booking link', () => {
   assert.deepEqual(legs[1].path, ['LGW', 'KEF', 'YYZ']);
   for (const bad of ['', 'FI123', t.replace('001130', '001131')])
     assert.deepEqual(itinerary(fare, link(bad)).legs[0], { dep: '2027-01-31T17:40', arr: null, mins: 1130, path: null, stops: 1 });
+});
+test('the calendar holds the cheapest fare for each pair of dates', async () => {
+  const { data, calendars } = await scan({ ...opts, config: pick('LIS'), fetch: sampleApi({ minDays: { LIS: 7 } }) });
+  const list = calendars.LIS, pairs = list.map(f => f.depart + f.return), first = data.routes[0].fares[0];
+  assert.equal(new Set(pairs).size, pairs.length);
+  assert.ok(list.every(f => f.days >= 7 && f.days <= full.maxDays && f.depart >= win[0] && f.depart <= win[1]));
+  assert.ok(list.filter(f => f.depart === first.depart).length > 5);
+  assert.equal(list[0].price, first.price);
+  assert.ok(list[0].legs[0].arr && !list[0].url.includes('&'));
 });
