@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { alertText, tier, departureWindow, itinerary, months, scan, toFare } from './scan.mjs';
+import { pairOneWays, toOneWay, alertText, tier, departureWindow, itinerary, months, scan, toFare } from './scan.mjs';
 import { sampleApi } from './sample-api.mjs';
 
 const full = JSON.parse(await readFile('config.json', 'utf8'));
@@ -114,4 +114,28 @@ test('a half-price direct flight on a preferred airline leads the alert', async 
   assert.equal(then.fresh.length, 1);
   assert.match(alertText(then.fresh, 'me', full.preferredAirlines).body, /\$420 CAD[\s\S]*direct, on Porter/);
   assert.equal((await run([t(300, 'DL', 1), t(420, 'PD', 0)], then.alerts)).fresh.length, 0);
+});
+test('two one-way tickets make extra trips within the stay limits', () => {
+  const real = { price: 126, airline: 'PD', flight_number: '606', transfers: 0, departure_at: '2027-02-08T17:55:00-05:00', link: '/search/NYC0802YTO1?t=PD18021093001802115480000103LGAYYZ_9de6&x=1' };
+  const one = toOneWay(real, ...win);
+  assert.deepEqual(one.leg, { dep: '2027-02-08T17:55', arr: '2027-02-08T19:38', mins: 103, path: ['LGA', 'YYZ'] });
+  assert.equal(toOneWay({ ...real, return_at: '2027-02-12T10:00:00Z' }, ...win), null);
+  const out = ['2027-02-01', '2027-02-06'].map(date => ({ ...one, date, price: 100, airlines: ['WS'] }));
+  const [trip, ...others] = pairOneWays(out, [one], 3, 60);
+  assert.equal(others.length, 0);
+  assert.deepEqual([trip.price, trip.days, trip.airlines, trip.split.map(s => s.price)], [226, 7, ['WS', 'PD'], [100, 126]]);
+});
+test('one-way pairs fill the calendar without changing the average', async () => {
+  const api = sampleApi({ minDays: { LIS: 7 } }), base = { ...opts, config: pick('LIS') };
+  const some = await scan({ ...base, fetch: async u => u.searchParams.get('one_way') === 'true' ? { ok: true, status: 200, json: async () => ({ success: true, data: [] }) } : api(u) });
+  const all = await scan({ ...base, fetch: api });
+  assert.equal(all.data.routes[0].avg, some.data.routes[0].avg);
+  assert.ok(all.calendars.LIS.length > some.calendars.LIS.length);
+  assert.ok(all.calendars.LIS.filter(f => f.split).every(f => f.days >= 7 && f.days <= 60 && f.price === f.split[0].price + f.split[1].price));
+});
+test('a failed one-way lookup does not cost the round trips', async () => {
+  const api = sampleApi({ minDays: { LIS: 7 } });
+  const { data, calendars } = await scan({ ...opts, config: pick('LIS'), fetch: async u => u.searchParams.get('one_way') === 'true' ? { ok: false, status: 429, json: async () => null } : api(u) });
+  assert.notEqual(data.routes[0].status, 'error');
+  assert.ok(calendars.LIS.length && calendars.LIS.every(f => !f.split));
 });

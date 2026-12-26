@@ -5,8 +5,17 @@ const chance = text => { let h = 2166136261; for (const c of text) h = Math.imul
 
 export function sampleApi({ deals = {}, regions = { 3: 520, 7: 940, 10: 1520 }, minDays = {} } = {}) {
   return async url => {
-    const q = url.searchParams, code = q.get('destination'), month = q.get('departure_at');
+    const q = url.searchParams, home = q.get('origin') !== 'YTO', code = q.get(home ? 'origin' : 'destination'), month = q.get('departure_at');
     const min = minDays[code] ?? 3, usual = BASE[code] ?? regions[min], data = [];
+    if (q.get('one_way') === 'true') {
+      for (let d = 1; d <= 28; d++) {
+        const depart = `${month}-${String(d).padStart(2, '0')}`, key = code + home + depart, s = Date.parse(depart) / 1000 + 9 * 3600;
+        if (chance(key) < 0.8) continue;
+        const airline = ['AC', 'PD', 'AA', 'WS'][Math.floor(chance(depart + key) * 4)], ends = home ? code + 'YYZ' : 'YYZ' + code;
+        data.push({ price: Math.round(usual * (0.55 + chance(key + 1) * 0.4)), airline, flight_number: 415, transfers: 0, return_transfers: 0, departure_at: `${depart}T09:00:00Z`, link: `/search/x?t=${airline}${s}${s + 5 * 3600}000300${ends}_x&more=1` });
+      }
+      return { ok: true, status: 200, json: async () => ({ success: true, currency: 'cad', data }) };
+    }
     for (let d = 1; d <= 28; d += 2) {
       const depart = `${month}-${String(d).padStart(2, '0')}`, stay = min + Math.floor(chance(code + depart) * 8);
       const price = usual * (deals[code]?.[`${month}:${d}`] ?? 0.72 + chance(depart + code) * 0.6);

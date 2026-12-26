@@ -23,6 +23,8 @@ The average is taken over the cheapest qualifying fare for each departure day, r
 
 Each city shows prices by departure day, then by return day for the departure you chose. Prices exist only for date pairs people searched recently, and each is kept for 7 days (`calendarDays`). The other days link to a live Google Flights search. These files are published with the site but not kept in git.
 
+Trips are either one round-trip ticket or two one-way tickets added together, which gives many more return days. Two-ticket trips are labelled, can be deals, and are left out of the averages.
+
 ## Preferences
 
 Flights are ranked: direct on a preferred airline, other direct flights, preferred airlines with stops, then the rest. Nothing is hidden, and each route's cheapest fare is always listed. Change `preferredAirlines` in `config.json` to pick others. A ticket counts as preferred only if every airline named on it is.
