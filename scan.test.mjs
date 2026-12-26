@@ -103,7 +103,7 @@ test('ranks direct flights first, then preferred airlines, and keeps the cheapes
   const { data, calendars } = await scan({ ...opts, config: pick('NYC'), fetch: reply([t(300, 'DL', 1), t(400, 'WS', 0), t(450, 'AA', 1), ...many]) });
   const [route] = data.routes;
   assert.deepEqual(route.fares.map(f => f.price), [500, 501, 502, 503, 300]);
-  assert.deepEqual([route.low, route.direct], [300, 500]);
+  assert.deepEqual([route.low, route.direct], [300, 400]);
   assert.equal(calendars.NYC.length, 9);
 });
 test('a half-price direct flight on a preferred airline leads the alert', async () => {

@@ -169,7 +169,7 @@ export async function scan({ config, known = {}, history = {}, alerts = {}, toke
     const route = {
       ...dest, minDays, samples: n, avg: avg && Math.round(avg),
       status: !fares.length ? (error ? 'error' : 'none') : ready ? 'ok' : 'learning',
-      low: fares[0]?.price ?? null, direct: ranked.find(f => f.tier < 2)?.price ?? null,
+      low: fares[0]?.price ?? null, direct: cheapestBy(ranked.filter(f => !f.stops), f => f.depart)[0]?.price ?? null,
       fares: listed, deals: under.slice(0, 5), dealCount: under.length,
     };
     routes.push(route);
