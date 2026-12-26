@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { alertText, departureWindow, itinerary, months, scan, toFare } from './scan.mjs';
+import { alertText, tier, departureWindow, itinerary, months, scan, toFare } from './scan.mjs';
 import { sampleApi } from './sample-api.mjs';
 
 const full = JSON.parse(await readFile('config.json', 'utf8'));
@@ -44,7 +44,7 @@ test('alerts once, then again only for a real further drop or after a week', asy
   const at = async (cut, prev = {}, day = '10') => scan({ ...opts, now: new Date(`2027-01-${day}T12:00:00Z`), config: pick('LIS'), ...prev, fetch: sampleApi({ minDays: { LIS: 7 }, deals: { LIS: { '2027-03:9': cut } } }) });
   const one = await at(.4), two = await at(.4, one), three = await at(.3, two), four = await at(.3, three, '17');
   assert.deepEqual([one, two, three, four].map(r => r.fresh.length), [1, 0, 1, 1]);
-  assert.match(alertText(one.fresh, 'me').title, /^Flight deal: Lisbon \$376$/);
+  assert.match(alertText(one.fresh, 'me').title, /^Flight deal: Lisbon \$413$/);
 });
 test('repeat scans in a day do not pile up, and old history expires', async () => {
   const history = { NYC: [{ d: '2026-09-01', n: 5, sum: 5 }] };
@@ -82,10 +82,10 @@ test('reads both flights from a real booking link', () => {
 test('the calendar holds the cheapest fare for each pair of dates', async () => {
   const { data, calendars } = await scan({ ...opts, config: pick('LIS'), fetch: sampleApi({ minDays: { LIS: 7 } }) });
   const list = calendars.LIS, pairs = list.map(f => f.depart + f.return), first = data.routes[0].fares[0];
-  assert.equal(new Set(pairs).size, pairs.length);
+  assert.equal(new Set(list.map(f => f.depart + f.return + f.tier)).size, pairs.length);
   assert.ok(list.every(f => f.days >= 7 && f.days <= full.maxDays && f.depart >= win[0] && f.depart <= win[1]));
   assert.ok(list.filter(f => f.depart === first.depart).length > 5);
-  assert.equal(list[0].price, first.price);
+  assert.equal(list[0].price, data.routes[0].low);
   assert.ok(list[0].legs[0].arr && !list[0].url.includes('&'));
 });
 test('the calendar keeps recent date pairs the source has dropped', async () => {
@@ -94,4 +94,24 @@ test('the calendar keeps recent date pairs the source has dropped', async () => 
   const { data, calendars } = await scan({ ...opts, config: pick('LIS'), known, fetch: reply({ a: ticket(9, 700) }) });
   assert.deepEqual(calendars.LIS.map(f => [f.depart, f.price, f.seen]), [['2027-02-01', 700, '2027-01-10'], ['2027-03-02', 50, '2027-01-04']]);
   assert.deepEqual(data.routes[0].fares.map(f => f.price), [700]);
+});
+test('ranks direct flights first, then preferred airlines, and keeps the cheapest', async () => {
+  const rank = (stops, ...airlines) => tier({ stops, airlines }, full.preferredAirlines);
+  assert.deepEqual([rank(0, 'AC'), rank(0, 'PD'), rank(0, 'AA'), rank(0, 'WS'), rank(1, 'AC', 'PD'), rank(1, 'AA', 'GF'), rank(1)], [0, 0, 0, 1, 2, 3, 3]);
+  const t = (price, airline, transfers) => ({ ...ticket(9, price), airline, transfers });
+  const many = Array.from({ length: 6 }, (_, i) => ({ ...t(500 + i, 'AC', 0), departure_at: `2027-02-0${i + 2}T09:00:00-05:00`, return_at: '2027-02-20T09:00:00Z' }));
+  const { data, calendars } = await scan({ ...opts, config: pick('NYC'), fetch: reply([t(300, 'DL', 1), t(400, 'WS', 0), t(450, 'AA', 1), ...many]) });
+  const [route] = data.routes;
+  assert.deepEqual(route.fares.map(f => f.price), [500, 501, 502, 503, 300]);
+  assert.deepEqual([route.low, route.direct], [300, 500]);
+  assert.equal(calendars.NYC.length, 9);
+});
+test('a half-price direct flight on a preferred airline leads the alert', async () => {
+  const history = { NYC: [{ d: '2027-01-09', n: 1e6, sum: 1000e6 }] };
+  const t = (price, airline, transfers) => ({ ...ticket(9, price), airline, transfers });
+  const run = (list, alerts) => scan({ ...opts, config: pick('NYC'), history, alerts, fetch: reply(list) });
+  const first = await run([t(300, 'DL', 1)]), then = await run([t(300, 'DL', 1), t(420, 'PD', 0)], first.alerts);
+  assert.equal(then.fresh.length, 1);
+  assert.match(alertText(then.fresh, 'me', full.preferredAirlines).body, /\$420 CAD[\s\S]*direct, on Porter/);
+  assert.equal((await run([t(300, 'DL', 1), t(420, 'PD', 0)], then.alerts)).fresh.length, 0);
 });

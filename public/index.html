@@ -32,16 +32,16 @@ a{color:inherit;font-weight:600;text-underline-offset:3px;display:inline-block;p
 #routes li{border-top:1px solid var(--line)}#routes summary,.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 170px;gap:4px 20px;align-items:center;padding:11px 0}
 .track{position:relative;height:18px;background:var(--line)}.track i{position:absolute;inset:0 auto 0 0;background:var(--bar)}.hot .track i{background:var(--red)}
 .track::after{content:"";position:absolute;left:33.333%;top:-5px;bottom:-5px;border-left:2px solid var(--ink)}
-#routes summary>:last-child,.row>:last-child{text-align:right;font-variant-numeric:tabular-nums}.hot strong{color:var(--red)}
+#routes summary>:last-child,.row>:last-child{text-align:right;font-variant-numeric:tabular-nums}.hot summary strong{color:var(--red)}
 summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary u{font-weight:600;text-underline-offset:3px}summary u::after{content:"Show flight details"}[open] summary u::after{content:"Hide flight details"}
 #routes summary .city::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 4px 10px}#routes [open] .city::after{transform:rotate(225deg);margin-bottom:0}#routes summary:hover .city{text-decoration:underline}
 .body{padding:6px 0 14px}article{border-top:1px solid var(--line);padding:14px 0 6px}article p{margin:0 0 10px}article p b{font-size:22px;margin-right:6px}
-.legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px}.leg dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:6px 0}.warn{color:var(--red)}.leg dt{color:var(--soft);font-size:15px}.leg dd{margin:0}.leg dd b{display:block;font-size:22px;line-height:1.25}
+.legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px}.leg dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:6px 0}.dir{display:block}mark{background:var(--sky);color:var(--ink);font-size:15px;font-weight:600;padding:3px 8px;margin-right:8px;border-radius:3px;white-space:nowrap}.warn{color:var(--red)}.leg dt{color:var(--soft);font-size:15px}.leg dd{margin:0}.leg dd b{display:block;font-size:22px;line-height:1.25}
 dialog{border:0;padding:20px;width:min(720px,100vw - 16px);max-height:calc(100dvh - 16px);background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:rgb(5 20 30/.65)}
 .calHead,.calNav{display:flex;justify-content:space-between;align-items:center;gap:12px}.calHead h2{margin:0}.calNav{margin:4px 0 10px;font-size:20px}.calNav button{font-size:24px;min-width:48px}button:disabled{opacity:.3;cursor:default}
 .steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:16px 0 12px}.steps button{text-align:left;padding:8px 14px}.steps small{display:block;color:inherit;font-weight:400}
 #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}#days span{text-align:center;font-size:14px;color:var(--soft)}
-#days button{display:grid;align-content:center;justify-items:center;min-height:58px;padding:2px 0;border-color:var(--line);font-weight:400;line-height:1.25}#days button b{font-size:clamp(13px,3.6vw,17px)}#days button.none{color:var(--soft)}#days button.low{background:var(--sky);border-color:var(--ink)}#days button.under b{color:var(--red)}#days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#days button[aria-pressed=true] b{color:inherit}
+#days button{display:grid;align-content:center;justify-items:center;min-height:58px;padding:2px 0;border-color:var(--line);font-weight:400;line-height:1.25}#days button b{font-size:clamp(13px,3.6vw,17px)}#days b[data-direct]::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:2px auto 0}#days button.none{color:var(--soft)}#days button.low{background:var(--sky);border-color:var(--ink)}#days button.under b{color:var(--red)}#days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#days button[aria-pressed=true] b{color:inherit}
 article button,.body>button{margin:4px 16px 4px 0}#picked article{border:0}#more{margin:14px 0 0}
 footer{background:var(--sky)}footer .soft{max-width:75ch}
 @media(max-width:480px){#days{gap:2px}#days button b.long{font-size:12px;letter-spacing:-.02em}}
@@ -54,10 +54,10 @@ footer{background:var(--sky)}footer .soft{max-width:75ch}
   <svg id="map" role="img" aria-label="Destinations by direction and distance from Toronto"></svg>
 </div></header>
 <main>
-<section class="band"><h2>Fares under half the average</h2><p class="soft">Round trips in Canadian dollars, biggest discount first. Select one for airline, times and stops.</p>
+<section class="band"><h2>Fares under half the average</h2><p class="soft">Round trips in Canadian dollars, direct flights and your preferred airlines first. Select one for airline, times and stops.</p>
   <div class="tools" id="regions" role="group" aria-label="Region"></div><ul id="deals"></ul></section>
 <section class="band"><h2>Every route, cheapest against average</h2><p class="soft">Each bar is today's cheapest fare as a share of that route's average. Left of the line is under half. Routes still building an average show their cheapest fare only. Select a route for its flights and a price calendar.</p>
-  <div class="tools"><input id="find" type="search" placeholder="Search a city or country" aria-label="Search a city or country"><select id="sort" aria-label="Sort routes"><option value="ratio">Closest to a deal</option><option value="price">Lowest price</option><option value="city">City name</option></select></div>
+  <div class="tools"><input id="find" type="search" placeholder="Search a city or country" aria-label="Search a city or country"><select id="sort" aria-label="Sort routes"><option value="ratio">Closest to a deal</option><option value="direct">Lowest direct price</option><option value="price">Lowest price</option><option value="city">City name</option></select></div>
   <ul id="routes"></ul></section>
 </main>
 <dialog id="cal" aria-labelledby="calTitle"><div class="calHead"><h2 id="calTitle"></h2><button id="calClose">Close</button></div>
@@ -71,13 +71,13 @@ footer{background:var(--sky)}footer .soft{max-width:75ch}
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const money=n=>'$'+Number(n).toLocaleString('en-CA'),day=s=>new Date(s+'T12:00').toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-const off=r=>Math.round((1-r.fares[0].price/r.avg)*100),ratio=r=>r.fares[0]&&r.avg&&r.status==='ok'?r.fares[0].price/r.avg:9;
+const off=r=>Math.round((1-r.deals[0].price/r.avg)*100),ratio=r=>r.low&&r.avg&&r.status==='ok'?r.low/r.avg:9;
 const google=(r,f)=>'https://www.google.com/travel/flights?q='+encodeURIComponent(`Flights from Toronto to ${r.city} on ${f.depart} through ${f.return}`);
 let D={routes:[],regions:{}},region='all';
 const shown=()=>D.routes.filter(r=>region==='all'||r.region===region);
 
 const clock=s=>new Date(s+'Z').toLocaleTimeString('en-CA',{timeZone:'UTC',hour:'numeric',minute:'2-digit'}),place=c=>`${AIRPORTS[c]?esc(AIRPORTS[c])+' ':''}(${esc(c)})`;
-const span=m=>`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`,stop=n=>n?`${Number(n)} stop${n>1?'s':''}`:'Nonstop';
+const span=m=>`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`,stop=n=>n?`${Number(n)} stop${n>1?'s':''}`:'Direct',pref=f=>f.tier===0||f.tier===2,tags=f=>(f.stops?'':'<mark>Direct</mark>')+(pref(f)?'<mark>Preferred airline</mark>':'');
 const names=f=>f.airlines.map(c=>AIRLINES[c]||c).join(' and ');
 function leg(l,title){
   const p=l.path,later=l.arr?Math.round((Date.parse(l.arr.slice(0,10))-Date.parse(l.dep.slice(0,10)))/864e5):0,mid=[];
@@ -86,18 +86,18 @@ function leg(l,title){
   return `<div class="leg"><strong>${title}, ${day(l.dep.slice(0,10))}</strong><dl><div><dt>Departs</dt><dd><b>${clock(l.dep)}</b>${p?place(p[0]):''}</dd></div>${l.arr?`<div><dt>Arrives</dt><dd><b>${clock(l.arr)}</b>${place(p[p.length-1])}${later?`<br>${later>0?later+' day'+(later>1?'s':'')+' later':'the day before'}`:''}</dd></div>`:''}</dl><span>${[l.mins?span(l.mins):'',n==null?'':stop(n)+(p&&n?' in '+mid.map(g=>g.map(place).join(' then ')).join(' and '):'')].filter(Boolean).join('. ')}</span>${moves.length?`<br><strong class="warn">You change airports: ${moves.map(g=>g.map(place).join(' to ')).join('; ')}</strong>`:''}</div>`;
 }
 function flight(r,f){
-  return `<article><p><b>${money(f.price)}</b> ${esc(names(f)||'Airline not given')}${f.flight?`, first flight ${esc(f.flight)}`:''}. ${Number(f.days)}-day trip.${f.seen&&f.seen<D.generatedAt.slice(0,10)?` Price last seen ${short(f.seen)}, so it may have changed.`:''}</p><div class="legs">${leg(f.legs[0],'Outbound')}${leg(f.legs[1],'Return')}</div>${f.url&&!D.sample?`<a href="${esc(f.url)}" target="_blank" rel="noopener">See this fare</a>`:''}<a href="${esc(google(r,f))}" target="_blank" rel="noopener">Check on Google Flights</a><br><button data-cal="${esc(r.code)}" data-dep="${esc(f.depart)}">See other return dates</button></article>`;
+  return `<article><p><b>${money(f.price)}</b>${tags(f)} ${esc(names(f)||'Airline not given')}${f.flight?`, first flight ${esc(f.flight)}`:''}. ${Number(f.days)}-day trip.${f.seen&&f.seen<D.generatedAt.slice(0,10)?` Price last seen ${short(f.seen)}, so it may have changed.`:''}</p><div class="legs">${leg(f.legs[0],'Outbound')}${leg(f.legs[1],'Return')}</div>${f.url&&!D.sample?`<a href="${esc(f.url)}" target="_blank" rel="noopener">See this fare</a>`:''}<a href="${esc(google(r,f))}" target="_blank" rel="noopener">Check on Google Flights</a><br><button data-cal="${esc(r.code)}" data-dep="${esc(f.depart)}">See other return dates</button></article>`;
 }
 const body=(r,list)=>`<div class="body"><button data-cal="${esc(r.code)}">Pick dates on a calendar</button>${list.map(f=>flight(r,f)).join('')}<p class="soft">Times are local to each airport.${list.some(f=>f.stops)?' Connecting flights may be run by another airline.':''}</p></div>`;
 function deals(){
-  const list=shown().filter(r=>r.dealCount).sort((a,b)=>off(b)-off(a));
-  $('deals').innerHTML=list.map(r=>{const f=r.fares[0],more=r.dealCount-1;return `<li><details><summary><div><b>${esc(r.city)}</b><span class="soft">${esc(r.country)}</span></div><div><b class="p">${money(f.price)}</b>${off(r)}% below the ${money(r.avg)} average</div><div>${day(f.depart)} to ${day(f.return)}<br><span class="soft">${esc(names(f))}, ${stop(f.stops).toLowerCase()}${more?`. ${more} more date${more>1?'s':''} under half`:''}</span><br><u></u></div></summary>${body(r,r.fares.slice(0,r.dealCount))}</details></li>`}).join('')||`<li>${D.generatedAt?'Nothing is under half price here right now. The closest routes are listed below.':'The first scan has not run yet.'}</li>`;
+  const list=shown().filter(r=>r.dealCount).sort((a,b)=>a.deals[0].tier-b.deals[0].tier||off(b)-off(a));
+  $('deals').innerHTML=list.map(r=>{const f=r.deals[0],more=r.dealCount-1;return `<li><details><summary><div><b>${esc(r.city)}</b><span class="soft">${esc(r.country)}</span></div><div><b class="p">${money(f.price)}</b>${off(r)}% below the ${money(r.avg)} average</div><div>${day(f.depart)} to ${day(f.return)}<br><span class="soft">${esc(names(f))}, ${stop(f.stops).toLowerCase()}${pref(f)?', preferred airline':''}${more?`. ${more} more flight${more>1?'s':''} under half`:''}</span><br><u></u></div></summary>${body(r,r.deals)}</details></li>`}).join('')||`<li>${D.generatedAt?'Nothing is under half price here right now. The closest routes are listed below.':'The first scan has not run yet.'}</li>`;
 }
 function routes(){
   const q=$('find').value.trim().toLowerCase(),by=$('sort').value;
-  const list=shown().filter(r=>(r.city+' '+r.country).toLowerCase().includes(q)).sort((a,b)=>by==='city'?a.city.localeCompare(b.city):by==='price'?(a.fares[0]?.price??1e9)-(b.fares[0]?.price??1e9):ratio(a)-ratio(b)||(a.fares[0]?.price??1e9)-(b.fares[0]?.price??1e9));
+  const list=shown().filter(r=>(r.city+' '+r.country).toLowerCase().includes(q)).sort((a,b)=>by==='city'?a.city.localeCompare(b.city):by==='direct'?(a.direct??1e9)-(b.direct??1e9):by==='price'?(a.low??1e9)-(b.low??1e9):ratio(a)-ratio(b)||(a.low??1e9)-(b.low??1e9));
   const why={none:'No recent fares',error:'Last check failed',learning:'Building average'};
-  $('routes').innerHTML=list.map(r=>{const k=ratio(r);return `<li class="${r.dealCount?'hot':''}">${r.fares.length?'<details><summary>':'<div class="row">'}<span class="city">${esc(r.city)}</span><div class="track"><i style="width:${k<9?Math.min(100,k/1.5*100):0}%"></i></div><span>${k<9?`<strong>${money(r.fares[0].price)}</strong> of ${money(r.avg)}`:r.fares[0]?`<strong>${money(r.fares[0].price)}</strong> <small>Building average</small>`:esc(why[r.status]||'')}</span>${r.fares.length?`</summary>${body(r,r.fares)}</details>`:'</div>'}</li>`}).join('')||'<li>No matching routes.</li>';
+  $('routes').innerHTML=list.map(r=>{const k=ratio(r);return `<li class="${r.dealCount?'hot':''}">${r.fares.length?'<details><summary>':'<div class="row">'}<span class="city">${esc(r.city)}</span><div class="track"><i style="width:${k<9?Math.min(100,k/1.5*100):0}%"></i></div><span>${k<9?`<strong>${money(r.low)}</strong> of ${money(r.avg)}`:r.low?`<strong>${money(r.low)}</strong> <small>Building average</small>`:esc(why[r.status]||'')}${r.direct?`<small class="dir">Direct from ${money(r.direct)}</small>`:''}</span>${r.fares.length?`</summary>${body(r,r.fares)}</details>`:'</div>'}</li>`}).join('')||'<li>No matching routes.</li>';
 }
 function map(){
   const s=$('map'),w=s.clientWidth;if(!w)return;
@@ -107,7 +107,7 @@ function map(){
   const hot=[];for(const r of shown()){const[x,y]=pt(r);if(r.dealCount)hot.push([r,x,y]);else o+=`<circle cx="${x}" cy="${y}" r="4" fill="var(--ink)" opacity=".55"><title>${esc(r.city)}</title></circle>`}
   for(const[,x,y]of hot)o+=`<path d="M${c} ${c}L${x} ${y}" stroke="var(--red)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="var(--red)"/>`;
   const used=[];for(const[r,x,y]of hot.sort((a,b)=>a[2]-b[2])){
-    const t=small?r.city:`${r.city} ${money(r.fares[0].price)}`,n=t.length*8.6,e=x>c?x+12+n<w:x-12-n<0,x0=e?x+12:x-12-n;let ty=y+5;
+    const t=small?r.city:`${r.city} ${money(r.deals[0].price)}`,n=t.length*8.6,e=x>c?x+12+n<w:x-12-n<0,x0=e?x+12:x-12-n;let ty=y+5;
     while(used.some(u=>Math.abs(u[1]-ty)<19&&x0<u[0]+u[2]&&u[0]<x0+n))ty+=19;
     used.push([x0,ty,n]);o+=`<text class="d" x="${e?x+12:x-12}" y="${ty}" text-anchor="${e?'start':'end'}">${esc(t)}</text>`}
   o+=`<circle cx="${c}" cy="${c}" r="8" fill="var(--ink)"/><text x="${c}" y="${c-14}" text-anchor="middle" style="font-weight:800;font-size:15px">Toronto</text>`;
@@ -127,38 +127,39 @@ async function openCal(code,dep){
   }
 }
 // Fares for the step being picked, by day.
+const directDays=()=>new Set((C.list||[]).filter(f=>!f.stops&&(C.step==='dep'||f.depart===C.dep)).map(f=>C.step==='dep'?f.depart:f.return));
 function prices(){
   const m=new Map();for(const f of C.list||[]){if(C.step==='ret'&&f.depart!==C.dep)continue;const k=C.step==='ret'?f.return:f.depart;if(!(m.get(k)?.price<=f.price))m.set(k,f)}return m;
 }
 const limits=()=>C.step==='dep'?[C.start,C.end]:[plus(C.dep,C.r.minDays),plus(C.dep,D.maxDays)];
 function aim(){const best=[...prices().values()].sort((a,b)=>a.price-b.price)[0];C.month=(C.step==='dep'?C.dep||best?.depart||C.start:C.ret||best?.return||limits()[0]).slice(0,7)}
 function draw(){
-  const {r,dep,ret,step}=C,p=prices(),[lo,hi]=limits(),low=Math.min(...[...p.values()].map(f=>f.price)),what=step==='dep'?'departure':'return';
+  const {r,dep,ret,step}=C,p=prices(),[lo,hi]=limits(),low=Math.min(...[...p.values()].map(f=>f.price)),what=step==='dep'?'departure':'return',direct=directDays();
   $('calTitle').textContent=`Toronto to ${r.city}`;
   $('stepDep').innerHTML=`<small>Leave</small>${dep?short(dep):'Pick a day'}`;$('stepRet').innerHTML=`<small>Return</small>${ret?short(ret):'Pick a day'}`;
   $('stepDep').setAttribute('aria-pressed',step==='dep');$('stepRet').setAttribute('aria-pressed',step==='ret');$('stepRet').disabled=!dep;
-  $('calHelp').textContent=!C.list?'Loading prices.':(C.failed?'The full calendar could not be loaded, so only the listed fares are shown. ':'')+(step==='dep'?'Cheapest round trip for each departure day. ':`Round-trip price for each return day, at least ${r.minDays} days after you leave. `)+(p.size?`${p.size} ${what} day${p.size>1?'s have':' has'} a recent price, from ${money(low)}. The cheapest is shaded${[...p.values()].some(f=>r.status==='ok'&&f.price<r.avg*D.dealBelow)?', and red is under half the average':''}. Pick any other day to check it live.`:`No recent prices for these ${what} days. Pick any day to check it live.`);
+  $('calHelp').textContent=!C.list?'Loading prices.':(C.failed?'The full calendar could not be loaded, so only the listed fares are shown. ':'')+(step==='dep'?'Cheapest round trip for each departure day. ':`Round-trip price for each return day, at least ${r.minDays} days after you leave. `)+(p.size?`${p.size} ${what} day${p.size>1?'s have':' has'} a recent price, from ${money(low)}. A dot marks days with a direct flight. The cheapest is shaded${[...p.values()].some(f=>r.status==='ok'&&f.price<r.avg*D.dealBelow)?', and red is under half the average':''}. Pick any other day to check it live.`:`No recent prices for these ${what} days. Pick any day to check it live.`);
   const first=C.month+'-01',days=new Date(Date.UTC(+C.month.slice(0,4),+C.month.slice(5),0)).getUTCDate(),pad=new Date(first+'T00:00Z').getUTCDay();
   $('calMonth').textContent=new Date(first+'T12:00').toLocaleDateString('en-CA',{month:'long',year:'numeric'});
   $('prev').disabled=C.month<=lo.slice(0,7);$('next').disabled=C.month>=hi.slice(0,7);
   $('days').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(pad)+Array.from({length:days},(_,i)=>{
     const d=`${C.month}-${String(i+1).padStart(2,'0')}`,f=p.get(d),off=d<lo||d>hi,under=f&&r.status==='ok'&&f.price<r.avg*D.dealBelow;
-    return `<button data-d="${d}" ${off?'disabled':''} class="${f?(f.price===low?'low ':'')+(under?'under':''):'none'}" aria-pressed="${d===(step==='dep'?dep:ret)}" aria-label="${short(d)}, ${f?money(f.price):'no recent price'}">${i+1}<b${f&&f.price>999?' class="long"':''}>${f&&!off?(f.price>999?'$'+Math.round(f.price):money(f.price)):off?'':'–'}</b></button>`}).join('');
+    return `<button data-d="${d}" ${off?'disabled':''} class="${f?(f.price===low?'low ':'')+(under?'under':''):'none'}" aria-pressed="${d===(step==='dep'?dep:ret)}" aria-label="${short(d)}, ${f?money(f.price):'no recent price'}${direct.has(d)?', direct flight available':''}">${i+1}<b${f&&f.price>999?' class="long"':''}${direct.has(d)&&!off?' data-direct':''}>${f&&!off?(f.price>999?'$'+Math.round(f.price):money(f.price)):off?'':'–'}</b></button>`}).join('');
   $('more').innerHTML=step==='ret'?`<a href="${esc('https://www.google.com/travel/flights?q='+encodeURIComponent(`Flights from Toronto to ${r.city} on ${dep}`))}" target="_blank" rel="noopener">See more return prices on Google Flights</a><br><span class="soft">Leaves ${short(dep)}. Open the return date there for its price calendar.</span>`:'';
   if(dep&&ret){
-    const f=(C.list||[]).find(x=>x.depart===dep&&x.return===ret);
-    $('picked').innerHTML=f?flight(r,f).replace(/<br><button[\s\S]*?<\/button>/,''):`<p><strong>${short(dep)} to ${short(ret)}</strong><br>There is no saved price for these dates.</p><a href="${esc(google(r,{depart:dep,return:ret}))}" target="_blank" rel="noopener">Check the live price on Google Flights</a>`;
+    const list=(C.list||[]).filter(x=>x.depart===dep&&x.return===ret).sort((a,b)=>a.tier-b.tier||a.price-b.price);
+    $('picked').innerHTML=list.length?list.map(f=>flight(r,f).replace(/<br><button[\s\S]*?<\/button>/,'')).join(''):`<p><strong>${short(dep)} to ${short(ret)}</strong><br>There is no saved price for these dates.</p><a href="${esc(google(r,{depart:dep,return:ret}))}" target="_blank" rel="noopener">Check the live price on Google Flights</a>`;
   }else $('picked').innerHTML='';
 }
 function all(){deals();routes();map()}
 function start(){
   const n=D.routes.filter(r=>r.dealCount).length,best=D.routes.filter(r=>r.dealCount).sort((a,b)=>off(b)-off(a))[0];
   $('title').textContent=!D.generatedAt?'Waiting for the first fare scan':n?`${n} ${n>1?'places are':'place is'} under half price from Toronto`:'No half-price fares from Toronto right now';
-  if(best)$('lead').textContent=`The steepest cut is ${best.city}, at ${money(best.fares[0].price)} round trip against a usual ${money(best.avg)}.`;
+  if(best)$('lead').textContent=`The steepest cut is ${best.city}, at ${money(best.deals[0].price)} round trip against a usual ${money(best.avg)}.`;
   $('sample').hidden=!D.sample;
   if(D.generatedAt){const t=new Date(D.generatedAt),late=Date.now()-t>864e5&&!D.sample;$('when').textContent=`${late?'Out of date. ':''}Last checked ${t.toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}).replace(/\.$/,'')}. ${D.routes.length} routes watched.`;
     $('rules').textContent='Minimum trip length: '+Object.values(D.regions).map(r=>`${r.name} ${r.minDays} days`).join(', ')+`. It must leave ${D.minWeeksAhead} to ${D.maxWeeksAhead} weeks from now, and the fare must be under `+D.dealBelow*100+'% of the route average.';
-    $('method').textContent=`The average covers the cheapest qualifying fare on each departure day leaving ${D.minWeeksAhead} to ${D.maxWeeksAhead} weeks from now, as recorded across the last ${D.historyDays} days. A route needs ${D.minSamples} recorded fares before anything on it is called a deal.`;}
+    $('method').textContent=`Flights are listed in this order: direct on ${D.preferred.join(', ')}, other direct flights, those airlines with stops, then the rest. The cheapest is always included. `+`The average covers the cheapest qualifying fare on each departure day leaving ${D.minWeeksAhead} to ${D.maxWeeksAhead} weeks from now, as recorded across the last ${D.historyDays} days. A route needs ${D.minSamples} recorded fares before anything on it is called a deal.`;}
   $('regions').innerHTML=[['all',{name:'Everywhere'}],...Object.entries(D.regions||{})].map(([k,r])=>`<button data-k="${esc(k)}" aria-pressed="${k===region}">${esc(r.name)}</button>`).join('');
   all();
 }

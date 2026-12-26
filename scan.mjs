@@ -99,6 +99,14 @@ export function cheapestBy(fares, key) {
   return [...best.values()].sort((a, b) => a.price - b.price || a.depart.localeCompare(b.depart));
 }
 
+/** 0: direct on a preferred airline, 1: other direct, 2: preferred with stops, 3: the rest. */
+export function tier(fare, preferredAirlines) {
+  const codes = preferredAirlines.flatMap(a => a.codes);
+  const preferred = fare.airlines?.length > 0 && fare.airlines.every(c => codes.includes(c));
+  return (fare.stops ? 2 : 0) + (preferred ? 0 : 1);
+}
+const byRank = (a, b) => a.tier - b.tier || a.price - b.price || a.depart.localeCompare(b.depart);
+
 /** Average of every qualifying fare recorded for a route in the history window. */
 export function average(entries) {
   const n = entries.reduce((s, e) => s + e.n, 0);
@@ -120,12 +128,13 @@ export async function scan({ config, known = {}, history = {}, alerts = {}, toke
     let error = null;
     for (const month of months(from, to)) {
       try {
-        // The first gives the cheapest trip per departure day, the second more return dates.
+        // The cheapest trip per departure day, the same for direct flights, and more return dates.
         const raw = await Promise.all([
           getTickets('grouped_prices', { destination: dest.code, group_by: 'departure_at', departure_at: month, min_trip_duration: minDays, max_trip_duration: config.maxDays }, api),
+          getTickets('grouped_prices', { destination: dest.code, group_by: 'departure_at', departure_at: month, direct: true, min_trip_duration: minDays, max_trip_duration: config.maxDays }, api),
           getTickets('prices_for_dates', { destination: dest.code, departure_at: month, one_way: false, direct: false, unique: false, sorting: 'price', limit: 1000, page: 1 }, api),
         ]);
-        found.push(...raw.flat().map(t => toFare(t, minDays, from, to)).filter(f => f && f.days <= config.maxDays));
+        found.push(...raw.flat().map(t => toFare(t, minDays, from, to)).filter(f => f && f.days <= config.maxDays).map(f => ({ ...f, tier: tier(f, config.preferredAirlines) })));
       } catch (e) {
         if (e.fatal) throw e;
         error = e.message;
@@ -136,11 +145,13 @@ export async function scan({ config, known = {}, history = {}, alerts = {}, toke
     if (error) failed++;
     const fares = cheapestBy(found, f => f.depart);
     fareCount += fares.length;
+    // One fare per pair of dates and rank, so a dearer direct flight is not lost.
+    const pair = f => f.depart + f.return + f.tier;
     // Links here keep only the itinerary, which keeps the files small.
-    const current = cheapestBy(found, f => f.depart + f.return).map(f => ({ ...f, url: f.url && f.url.split('&')[0], seen: today }));
+    const current = cheapestBy(found, pair).map(f => ({ ...f, url: f.url && f.url.split('&')[0], seen: today }));
     // The source forgets a date pair after about two days, so recent ones are carried over.
-    const pairs = new Set(current.map(f => f.depart + f.return)), since = isoDay(new Date(now - config.calendarDays * DAY));
-    const older = (known[dest.code] ?? []).filter(f => f.seen >= since && f.depart >= from && f.depart <= to && f.days >= minDays && !pairs.has(f.depart + f.return));
+    const pairs = new Set(current.map(pair)), since = isoDay(new Date(now - config.calendarDays * DAY));
+    const older = (known[dest.code] ?? []).map(f => ({ ...f, tier: tier(f, config.preferredAirlines) })).filter(f => f.seen >= since && f.depart >= from && f.depart <= to && f.days >= minDays && !pairs.has(pair(f)));
     calendars[dest.code] = [...current, ...older];
 
     // One entry a day, so that several scans a day don't weigh more than one.
@@ -151,36 +162,43 @@ export async function scan({ config, known = {}, history = {}, alerts = {}, toke
 
     const { n, avg } = average(kept);
     const ready = n >= config.minSamples;
-    const under = ready ? fares.filter(f => f.price < avg * config.dealBelow) : [];
+    const ranked = cheapestBy(found, f => f.depart + f.tier).sort(byRank);
+    const listed = ranked.slice(0, 5);
+    if (fares.length && !listed.some(f => f.price === fares[0].price)) listed.splice(4, 1, fares[0]);
+    const under = ready ? ranked.filter(f => f.price < avg * config.dealBelow) : [];
     const route = {
       ...dest, minDays, samples: n, avg: avg && Math.round(avg),
       status: !fares.length ? (error ? 'error' : 'none') : ready ? 'ok' : 'learning',
-      fares: fares.slice(0, 5), dealCount: under.length,
+      low: fares[0]?.price ?? null, direct: ranked.find(f => f.tier < 2)?.price ?? null,
+      fares: listed, deals: under.slice(0, 5), dealCount: under.length,
     };
     routes.push(route);
 
     if (under.length) {
-      const last = alerts[dest.code];
-      if (!last || daysBetween(last.d, today) >= config.realertDays || under[0].price <= last.price * (1 - config.realertDrop)) {
-        alerts[dest.code] = { d: today, price: under[0].price };
+      const last = alerts[dest.code], best = under[0].tier;
+      if (!last || daysBetween(last.d, today) >= config.realertDays || fares[0].price <= last.price * (1 - config.realertDrop) || best < (last.tier ?? 3)) {
+        alerts[dest.code] = { d: today, price: fares[0].price, tier: best };
         fresh.push(route);
       }
     }
   }
   if (!fareCount) throw new Error('No fares came back for any route, so the site was left as it was');
   const regions = config.regions;
-  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, maxDays: config.maxDays, calendarDays: config.calendarDays, historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
+  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, maxDays: config.maxDays, calendarDays: config.calendarDays, preferred: config.preferredAirlines.map(a => a.name), historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
+  const everything = Object.values(calendars).flat(), inTier = t => everything.filter(f => f.tier === t).length;
+  log(`${inTier(0)} direct on preferred airlines, ${inTier(1)} other direct, ${inTier(2)} preferred with stops, ${inTier(3)} other`);
   log(`${fareCount} fares, ${Object.values(calendars).flat().length} date pairs (${Object.values(calendars).flat().filter(f => f.seen < today).length} from earlier days), ${routes.filter(r => r.dealCount).length} routes with deals, ${fresh.length} new, ${failed} routes with errors`);
   return { data, calendars, history, alerts, fresh };
 }
 
-export function alertText(fresh, owner) {
-  const pct = r => Math.round((1 - r.fares[0].price / r.avg) * 100);
-  const top = [...fresh].sort((a, b) => pct(b) - pct(a));
-  const title = top.slice(0, 3).map(r => `${r.city} $${r.fares[0].price}`).join(', ') + (top.length > 3 ? ` and ${top.length - 3} more` : '');
+export function alertText(fresh, owner, preferredAirlines = []) {
+  const airline = c => preferredAirlines.find(a => a.codes.includes(c))?.name ?? c;
+  const pct = r => Math.round((1 - r.deals[0].price / r.avg) * 100);
+  const top = [...fresh].sort((a, b) => a.deals[0].tier - b.deals[0].tier || pct(b) - pct(a));
+  const title = top.slice(0, 3).map(r => `${r.city} $${r.deals[0].price}`).join(', ') + (top.length > 3 ? ` and ${top.length - 3} more` : '');
   const lines = top.map(r => {
-    const f = r.fares[0];
-    return `### ${r.city}: $${f.price} CAD round trip\n${pct(r)}% below the $${r.avg} average. Leaves ${f.depart}, returns ${f.return} (${f.days} days), ${f.stops ? `up to ${f.stops} stop${f.stops > 1 ? 's' : ''} each way` : 'nonstop'}.${f.url ? ` [See this fare](${f.url})` : ''}`;
+    const f = r.deals[0];
+    return `### ${r.city}: $${f.price} CAD round trip\n${pct(r)}% below the $${r.avg} average. Leaves ${f.depart}, returns ${f.return} (${f.days} days), ${f.stops ? `up to ${f.stops} stop${f.stops > 1 ? 's' : ''} each way` : 'direct'}${f.airlines.length ? `, on ${[...new Set(f.airlines.map(airline))].join(' and ')}` : ''}.${f.url ? ` [See this fare](${f.url})` : ''}`;
   });
   return { title: `Flight deal: ${title}`, body: `${lines.join('\n\n')}\n\nFares were seen in the last few days and can sell out. Check the price before planning around it.${owner ? `\n\n@${owner}` : ''}\n` };
 }
@@ -213,7 +231,7 @@ async function main() {
   await writeFile('state/history.json', JSON.stringify(out.history));
   await writeFile('state/alerts.json', JSON.stringify(out.alerts));
   await rm('alert.json', { force: true });
-  if (out.fresh.length) await writeFile('alert.json', JSON.stringify(alertText(out.fresh, process.env.GITHUB_REPOSITORY_OWNER)));
+  if (out.fresh.length) await writeFile('alert.json', JSON.stringify(alertText(out.fresh, process.env.GITHUB_REPOSITORY_OWNER, config.preferredAirlines)));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)

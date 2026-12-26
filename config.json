@@ -5,6 +5,11 @@
   "dealBelow": 0.5,
   "maxDays": 60,
   "calendarDays": 7,
+  "preferredAirlines": [
+    {"name": "Air Canada", "codes": ["AC", "QK", "RV"]},
+    {"name": "Porter", "codes": ["PD"]},
+    {"name": "American Airlines", "codes": ["AA", "MQ", "OH", "PT"]}
+  ],
   "minWeeksAhead": 1,
   "maxWeeksAhead": 30,
   "historyDays": 90,

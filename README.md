@@ -23,6 +23,10 @@ The average is taken over the cheapest qualifying fare for each departure day, r
 
 **Pick dates** on any route shows prices by departure day, then by return day for the departure you chose. Prices exist only for date pairs people searched recently, and each is kept for 7 days (`calendarDays`). The other days link to a live Google Flights search. These files are published with the site but not kept in git.
 
+## Preferences
+
+Flights are ranked: direct on a preferred airline, other direct flights, preferred airlines with stops, then the rest. Nothing is hidden, and each route's cheapest fare is always listed. Change `preferredAirlines` in `config.json` to pick others. A ticket counts as preferred only if every airline named on it is.
+
 ## Run it locally
 
 `npm test` runs the tests. `npm run preview` writes a version with invented prices to `preview/`; serve that folder to view it. `TRAVELPAYOUTS_TOKEN=... npm run scan` does a real scan.

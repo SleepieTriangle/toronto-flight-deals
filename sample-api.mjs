@@ -13,12 +13,14 @@ export function sampleApi({ deals = {}, regions = { 3: 520, 7: 940, 10: 1520 }, 
       const stays = url.pathname.endsWith('grouped_prices') ? [stay] : [min - 1, ...Array.from({ length: 24 }, (_, i) => min + i).filter(n => chance(depart + n) > 0.35)];
       for (const days of stays) {
         const back = new Date(Date.parse(depart) + days * 864e5).toISOString().slice(0, 10);
-        const stops = min === 3 && chance(depart) > 0.5 ? 0 : 1, via = stops ? 'YUL' : '';
+        const stops = chance(depart + code + days) > 0.6 ? 0 : 1, airline = ['AC', 'PD', 'AA', 'WS', 'DL', 'TS'][Math.floor(chance(code + days + depart) * 6)];
+        if (q.get('direct') === 'true' && stops) continue;
+        const via = stops ? 'YUL' : '';
         const leg = (day, hour, a, b) => { const s = Date.parse(day) / 1000 + hour * 3600; return `${s}${s + 5 * 3600}000300${a}${via}${b}`; };
         data.push({
-          price: Math.round(price * (days === stay ? 1 : 1.03 + chance(back + depart) * 0.4)), airline: 'AC', flight_number: 812, transfers: stops, return_transfers: stops,
+          price: Math.round(price * (days === stay ? 1 : 1.03 + chance(back + depart) * 0.4)), airline, flight_number: 812, transfers: stops, return_transfers: stops,
           departure_at: `${depart}T18:30:00-05:00`, return_at: `${back}T11:00:00+00:00`,
-          link: `/search/YTO${code}1?t=AC${leg(depart, 18.5, 'YYZ', code)}${leg(back, 11, code, 'YYZ')}_x&more=1`,
+          link: `/search/YTO${code}1?t=${airline}${leg(depart, 18.5, 'YYZ', code)}${leg(back, 11, code, 'YYZ')}_x&more=1`,
         });
       }
     }
