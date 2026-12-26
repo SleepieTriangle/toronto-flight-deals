@@ -21,7 +21,7 @@ The average is taken over the cheapest qualifying fare for each departure day, r
 
 ## Calendar
 
-**Pick dates** on any route shows prices by departure day, then by return day for the departure you chose. Prices exist only for date pairs people searched recently. The other days link to a live Google Flights search. These files are published with the site but not kept in git.
+**Pick dates** on any route shows prices by departure day, then by return day for the departure you chose. Prices exist only for date pairs people searched recently, and each is kept for 7 days (`calendarDays`). The other days link to a live Google Flights search. These files are published with the site but not kept in git.
 
 ## Run it locally
 

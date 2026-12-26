@@ -88,3 +88,10 @@ test('the calendar holds the cheapest fare for each pair of dates', async () => 
   assert.equal(list[0].price, first.price);
   assert.ok(list[0].legs[0].arr && !list[0].url.includes('&'));
 });
+test('the calendar keeps recent date pairs the source has dropped', async () => {
+  const old = (depart, back, seen, price = 50) => ({ depart, return: back, seen, price, days: 9 });
+  const known = { LIS: [old('2027-03-02', '2027-03-11', '2027-01-04'), old('2027-03-03', '2027-03-12', '2027-01-02'), old('2027-01-12', '2027-01-21', '2027-01-09'), old('2027-02-01', '2027-02-10', '2027-01-09')] };
+  const { data, calendars } = await scan({ ...opts, config: pick('LIS'), known, fetch: reply({ a: ticket(9, 700) }) });
+  assert.deepEqual(calendars.LIS.map(f => [f.depart, f.price, f.seen]), [['2027-02-01', 700, '2027-01-10'], ['2027-03-02', 50, '2027-01-04']]);
+  assert.deepEqual(data.routes[0].fares.map(f => f.price), [700]);
+});

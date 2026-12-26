@@ -31,6 +31,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Calendar files are not kept in git. Scans add to the live ones, and page-only publishes reuse them.
+      - name: Keep the live calendars
+        run: |
+          mkdir -p public/calendar
+          site="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          for code in $(jq -r '.destinations[].code' config.json); do
+            curl -sf --max-time 20 -o "public/calendar/$code.json" "$site/calendar/$code.json" || rm -f "public/calendar/$code.json"
+          done
       - name: Scan fares
         if: github.event_name != 'push'
         env:
@@ -54,15 +62,6 @@ jobs:
           git diff --cached --quiet || git commit -m 'Update fares'
           git pull --rebase origin main
           git push
-      # Calendar files are too big to keep in git, so a page-only publish reuses the live ones.
-      - name: Keep the live calendars
-        if: github.event_name == 'push'
-        run: |
-          mkdir -p public/calendar
-          site="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
-          for code in $(jq -r '.destinations[].code' config.json); do
-            curl -sf --max-time 20 -o "public/calendar/$code.json" "$site/calendar/$code.json" || rm -f "public/calendar/$code.json"
-          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

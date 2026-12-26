@@ -42,7 +42,7 @@ dialog{border:0;padding:20px;width:min(720px,100vw - 16px);max-height:calc(100dv
 .steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:16px 0 12px}.steps button{text-align:left;padding:8px 14px}.steps small{display:block;color:inherit;font-weight:400}
 #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}#days span{text-align:center;font-size:14px;color:var(--soft)}
 #days button{display:grid;align-content:center;justify-items:center;min-height:58px;padding:2px 0;border-color:var(--line);font-weight:400;line-height:1.25}#days button b{font-size:clamp(13px,3.6vw,17px)}#days button.none{color:var(--soft)}#days button.low{background:var(--sky);border-color:var(--ink)}#days button.under b{color:var(--red)}#days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#days button[aria-pressed=true] b{color:inherit}
-article button,.body>button{margin:4px 16px 4px 0}#picked article{border:0}
+article button,.body>button{margin:4px 16px 4px 0}#picked article{border:0}#more{margin:14px 0 0}
 footer{background:var(--sky)}footer .soft{max-width:75ch}
 @media(max-width:480px){#days{gap:2px}#days button b.long{font-size:12px;letter-spacing:-.02em}}
 @media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#deals summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#deals summary>:last-child{grid-column:1/-1}#routes summary,.row{grid-template-columns:minmax(0,1fr) auto}.legs{grid-template-columns:minmax(0,1fr)!important}#routes .track{grid-column:1/-1;grid-row:2}}
@@ -64,7 +64,7 @@ footer{background:var(--sky)}footer .soft{max-width:75ch}
   <div class="steps"><button id="stepDep"></button><button id="stepRet"></button></div>
   <p id="calHelp" aria-live="polite"></p>
   <div id="calGrid"><div class="calNav"><button id="prev" aria-label="Previous month">‹</button><strong id="calMonth"></strong><button id="next" aria-label="Next month">›</button></div><div id="days"></div></div>
-  <div id="picked"></div></dialog>
+  <div id="picked"></div><p id="more"></p></dialog>
 <footer class="band"><div><h2>How a fare qualifies</h2><p id="rules"></p><p class="soft" id="method"></p><p class="soft">Fares come from recent Aviasales searches, not a live quote, so a price can be gone when you click. Confirm it before you plan around it.</p></div></footer>
 <script src="names.js"></script>
 <script>
@@ -86,7 +86,7 @@ function leg(l,title){
   return `<div class="leg"><strong>${title}, ${day(l.dep.slice(0,10))}</strong><dl><div><dt>Departs</dt><dd><b>${clock(l.dep)}</b>${p?place(p[0]):''}</dd></div>${l.arr?`<div><dt>Arrives</dt><dd><b>${clock(l.arr)}</b>${place(p[p.length-1])}${later?`<br>${later>0?later+' day'+(later>1?'s':'')+' later':'the day before'}`:''}</dd></div>`:''}</dl><span>${[l.mins?span(l.mins):'',n==null?'':stop(n)+(p&&n?' in '+mid.map(g=>g.map(place).join(' then ')).join(' and '):'')].filter(Boolean).join('. ')}</span>${moves.length?`<br><strong class="warn">You change airports: ${moves.map(g=>g.map(place).join(' to ')).join('; ')}</strong>`:''}</div>`;
 }
 function flight(r,f){
-  return `<article><p><b>${money(f.price)}</b> ${esc(names(f)||'Airline not given')}${f.flight?`, first flight ${esc(f.flight)}`:''}. ${Number(f.days)}-day trip.</p><div class="legs">${leg(f.legs[0],'Outbound')}${leg(f.legs[1],'Return')}</div>${f.url&&!D.sample?`<a href="${esc(f.url)}" target="_blank" rel="noopener">See this fare</a>`:''}<a href="${esc(google(r,f))}" target="_blank" rel="noopener">Check on Google Flights</a><br><button data-cal="${esc(r.code)}" data-dep="${esc(f.depart)}">See other return dates</button></article>`;
+  return `<article><p><b>${money(f.price)}</b> ${esc(names(f)||'Airline not given')}${f.flight?`, first flight ${esc(f.flight)}`:''}. ${Number(f.days)}-day trip.${f.seen&&f.seen<D.generatedAt.slice(0,10)?` Price last seen ${short(f.seen)}, so it may have changed.`:''}</p><div class="legs">${leg(f.legs[0],'Outbound')}${leg(f.legs[1],'Return')}</div>${f.url&&!D.sample?`<a href="${esc(f.url)}" target="_blank" rel="noopener">See this fare</a>`:''}<a href="${esc(google(r,f))}" target="_blank" rel="noopener">Check on Google Flights</a><br><button data-cal="${esc(r.code)}" data-dep="${esc(f.depart)}">See other return dates</button></article>`;
 }
 const body=(r,list)=>`<div class="body"><button data-cal="${esc(r.code)}">Pick dates on a calendar</button>${list.map(f=>flight(r,f)).join('')}<p class="soft">Times are local to each airport.${list.some(f=>f.stops)?' Connecting flights may be run by another airline.':''}</p></div>`;
 function deals(){
@@ -144,6 +144,7 @@ function draw(){
   $('days').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(pad)+Array.from({length:days},(_,i)=>{
     const d=`${C.month}-${String(i+1).padStart(2,'0')}`,f=p.get(d),off=d<lo||d>hi,under=f&&r.status==='ok'&&f.price<r.avg*D.dealBelow;
     return `<button data-d="${d}" ${off?'disabled':''} class="${f?(f.price===low?'low ':'')+(under?'under':''):'none'}" aria-pressed="${d===(step==='dep'?dep:ret)}" aria-label="${short(d)}, ${f?money(f.price):'no recent price'}">${i+1}<b${f&&f.price>999?' class="long"':''}>${f&&!off?(f.price>999?'$'+Math.round(f.price):money(f.price)):off?'':'–'}</b></button>`}).join('');
+  $('more').innerHTML=step==='ret'?`<a href="${esc('https://www.google.com/travel/flights?q='+encodeURIComponent(`Flights from Toronto to ${r.city} on ${dep}`))}" target="_blank" rel="noopener">See more return prices on Google Flights</a><br><span class="soft">Leaves ${short(dep)}. Open the return date there for its price calendar.</span>`:'';
   if(dep&&ret){
     const f=(C.list||[]).find(x=>x.depart===dep&&x.return===ret);
     $('picked').innerHTML=f?flight(r,f).replace(/<br><button[\s\S]*?<\/button>/,''):`<p><strong>${short(dep)} to ${short(ret)}</strong><br>There is no saved price for these dates.</p><a href="${esc(google(r,{depart:dep,return:ret}))}" target="_blank" rel="noopener">Check the live price on Google Flights</a>`;

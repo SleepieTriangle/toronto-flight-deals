@@ -105,7 +105,7 @@ export function average(entries) {
   return { n, avg: n ? entries.reduce((s, e) => s + e.sum, 0) / n : null };
 }
 
-export async function scan({ config, history = {}, alerts = {}, token, now = new Date(), fetch = globalThis.fetch, wait = sleep, log = console.log }) {
+export async function scan({ config, known = {}, history = {}, alerts = {}, token, now = new Date(), fetch = globalThis.fetch, wait = sleep, log = console.log }) {
   const today = isoDay(now), oldest = isoDay(new Date(now - config.historyDays * DAY));
   const [from, to] = departureWindow(now, config);
   const api = { fetch, token, config, wait };
@@ -137,7 +137,11 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
     const fares = cheapestBy(found, f => f.depart);
     fareCount += fares.length;
     // Links here keep only the itinerary, which keeps the files small.
-    calendars[dest.code] = cheapestBy(found, f => f.depart + f.return).map(f => ({ ...f, url: f.url && f.url.split('&')[0] }));
+    const current = cheapestBy(found, f => f.depart + f.return).map(f => ({ ...f, url: f.url && f.url.split('&')[0], seen: today }));
+    // The source forgets a date pair after about two days, so recent ones are carried over.
+    const pairs = new Set(current.map(f => f.depart + f.return)), since = isoDay(new Date(now - config.calendarDays * DAY));
+    const older = (known[dest.code] ?? []).filter(f => f.seen >= since && f.depart >= from && f.depart <= to && f.days >= minDays && !pairs.has(f.depart + f.return));
+    calendars[dest.code] = [...current, ...older];
 
     // One entry a day, so that several scans a day don't weigh more than one.
     const past = (history[dest.code] ?? []).filter(e => e.d > oldest);
@@ -165,8 +169,8 @@ export async function scan({ config, history = {}, alerts = {}, token, now = new
   }
   if (!fareCount) throw new Error('No fares came back for any route, so the site was left as it was');
   const regions = config.regions;
-  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, maxDays: config.maxDays, historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
-  log(`${fareCount} fares, ${Object.values(calendars).flat().length} date pairs, ${routes.filter(r => r.dealCount).length} routes with deals, ${fresh.length} new, ${failed} routes with errors`);
+  const data = { generatedAt: now.toISOString(), currency: config.currency, dealBelow: config.dealBelow, minSamples: config.minSamples, maxDays: config.maxDays, calendarDays: config.calendarDays, historyDays: config.historyDays, minWeeksAhead: config.minWeeksAhead, maxWeeksAhead: config.maxWeeksAhead, regions, routes };
+  log(`${fareCount} fares, ${Object.values(calendars).flat().length} date pairs (${Object.values(calendars).flat().filter(f => f.seen < today).length} from earlier days), ${routes.filter(r => r.dealCount).length} routes with deals, ${fresh.length} new, ${failed} routes with errors`);
   return { data, calendars, history, alerts, fresh };
 }
 
@@ -181,6 +185,11 @@ export function alertText(fresh, owner) {
   return { title: `Flight deal: ${title}`, body: `${lines.join('\n\n')}\n\nFares were seen in the last few days and can sell out. Check the price before planning around it.${owner ? `\n\n@${owner}` : ''}\n` };
 }
 
+const readCalendars = async (dir, codes) => Object.fromEntries(await Promise.all(codes.map(async c => {
+  const list = await readFile(`${dir}/${c}.json`, 'utf8').then(JSON.parse).catch(() => []);
+  return [c, Array.isArray(list) ? list : []];
+})));
+
 const readJson = async (p, fallback) => {
   try { return JSON.parse(await readFile(p, 'utf8')); }
   catch (e) { if (fallback && e.code === 'ENOENT') return fallback; throw e; }
@@ -194,8 +203,9 @@ export async function writeCalendars(dir, calendars) {
 async function main() {
   const token = process.env.TRAVELPAYOUTS_TOKEN;
   if (!token) throw new Error('TRAVELPAYOUTS_TOKEN is not set. See README.md, step 2.');
+  const config = await readJson('config.json');
   const out = await scan({
-    token, config: await readJson('config.json'),
+    token, config, known: await readCalendars('public/calendar', config.destinations.map(d => d.code)),
     history: await readJson('state/history.json', {}), alerts: await readJson('state/alerts.json', {}),
   });
   await writeFile('public/data.json', JSON.stringify(out.data));

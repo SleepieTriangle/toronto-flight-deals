@@ -4,6 +4,7 @@
   "market": "ca",
   "dealBelow": 0.5,
   "maxDays": 60,
+  "calendarDays": 7,
   "minWeeksAhead": 1,
   "maxWeeksAhead": 30,
   "historyDays": 90,
