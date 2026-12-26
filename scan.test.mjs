@@ -102,7 +102,7 @@ test('ranks direct flights first, then preferred airlines, and keeps the cheapes
   const many = Array.from({ length: 6 }, (_, i) => ({ ...t(500 + i, 'AC', 0), departure_at: `2027-02-0${i + 2}T09:00:00-05:00`, return_at: '2027-02-20T09:00:00Z' }));
   const { data, calendars } = await scan({ ...opts, config: pick('NYC'), fetch: reply([t(300, 'DL', 1), t(400, 'WS', 0), t(450, 'AA', 1), ...many]) });
   const [route] = data.routes;
-  assert.deepEqual(route.fares.map(f => f.price), [500, 501, 502, 503, 300]);
+  assert.deepEqual(route.fares.map(f => f.price), [500, 501, 502, 503, 400, 300]);
   assert.deepEqual([route.low, route.direct], [300, 400]);
   assert.equal(calendars.NYC.length, 9);
 });

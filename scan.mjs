@@ -163,13 +163,14 @@ export async function scan({ config, known = {}, history = {}, alerts = {}, toke
     const { n, avg } = average(kept);
     const ready = n >= config.minSamples;
     const ranked = cheapestBy(found, f => f.depart + f.tier).sort(byRank);
-    const listed = ranked.slice(0, 5);
-    if (fares.length && !listed.some(f => f.price === fares[0].price)) listed.splice(4, 1, fares[0]);
+    const direct = cheapestBy(ranked.filter(f => !f.stops), f => f.depart)[0];
+    // Always lists the cheapest fare and the cheapest direct one, then fills up by rank.
+    const listed = [...new Set([fares[0], direct, ...ranked])].filter(Boolean).slice(0, 6).sort(byRank);
     const under = ready ? ranked.filter(f => f.price < avg * config.dealBelow) : [];
     const route = {
       ...dest, minDays, samples: n, avg: avg && Math.round(avg),
       status: !fares.length ? (error ? 'error' : 'none') : ready ? 'ok' : 'learning',
-      low: fares[0]?.price ?? null, direct: cheapestBy(ranked.filter(f => !f.stops), f => f.depart)[0]?.price ?? null,
+      low: fares[0]?.price ?? null, direct: direct?.price ?? null,
       fares: listed, deals: under.slice(0, 5), dealCount: under.length,
     };
     routes.push(route);
